@@ -7,3 +7,9 @@ dist
 node_modules
 npm-debug.log*
 pnpm-debug.log*
+
+# Build outputs & generated reports
+dist/
+demo-dist/
+graphify-out/
+node_modules/
