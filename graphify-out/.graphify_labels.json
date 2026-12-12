@@ -1,0 +1,22 @@
+{
+  "0": "gradient-shimmer.ts",
+  "1": "package.json",
+  "2": "[]",
+  "3": "svelte/elements",
+  "4": "Soodoh UI",
+  "5": "deno.json",
+  "6": "index.ts",
+  "7": "compilerOptions",
+  "8": "svelte",
+  "9": "Composer.svelte",
+  "10": "[]",
+  "11": "InteractiveQuestions.svelte",
+  "13": "generate-index.ts",
+  "14": "Helium Prism Splash Screen",
+  "15": "ActivityTimeline.svelte",
+  "16": "SoodohLogo.svelte",
+  "18": "Badge Component",
+  "19": "SoodohLogo Component",
+  "20": "pnpm Workspace Configuration",
+  "21": "vite-env.d.ts"
+}

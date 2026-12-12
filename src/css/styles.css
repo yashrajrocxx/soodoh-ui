@@ -1,0 +1,758 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import "./components.css";
+
+:root {
+    /* Sovereign Monochromatic 5-Token Foundation
+       White:          #fcfcfc (rgb 252, 252, 252)
+       Alabaster Grey: #eaeaea (rgb 234, 234, 234)
+       Dust Grey:      #d4d4d4 (rgb 212, 212, 212)
+       Dim Grey:       #737373 (rgb 115, 115, 115)
+       Onyx:           #0a0a0a (rgb 10, 10, 10)
+    */
+    --soodoh-white: #fcfcfc;
+    --soodoh-alabaster: #eaeaea;
+    --soodoh-dust: #d4d4d4;
+    --soodoh-dim: #737373;
+    --soodoh-onyx: #0a0a0a;
+
+    --color-white: var(--soodoh-white);
+    --color-alabaster: var(--soodoh-alabaster);
+    --color-dust: var(--soodoh-dust);
+    --color-dim: var(--soodoh-dim);
+    --color-onyx: var(--soodoh-onyx);
+
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "SF Compact", "Segoe UI", Roboto, system-ui, sans-serif;
+    --font-brand: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Compact Display", "SF Pro", system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Compact Display", "SF Pro", system-ui, sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, Monaco, monospace;
+
+    /* Structural tokens - Soodoh 8px scale */
+    --gap-base: 8px;
+    --gap-1: 6px;
+    --gap-2: 8px;
+    --gap-3: 16px;
+    --gap-4: 24px;
+    --gap-5: 32px;
+    --gap-6: 48px;
+    --gap-7: 64px;
+
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-card: 20px;
+    --radius-pill: 9999px;
+    /* Legacy aliases */
+    --mid-border-radius: 12px;
+    --card-border-radius: 20px;
+    --radius: var(--radius-md);
+
+    --control-h-sm: 26px;
+    --control-h-md: 32px;
+    --control-h-lg: 38px;
+    --control-h-xl: 46px;
+
+    --ease-tactile: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-fast: 0.15s;
+    --duration-normal: 0.2s;
+    --duration-smooth: 0.28s;
+
+    --glass-filter: blur(12px) saturate(110%);
+
+    --intro-gradient: linear-gradient(
+        180deg,
+        var(--intro-gradient-start) 0%,
+        var(--intro-gradient-end) 100%
+    );
+
+    font-family: var(--font);
+    line-height: 120%;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+
+    color: var(--primary);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+*::-webkit-scrollbar {
+    display: none;
+}
+
+html {
+    background: var(--background);
+    overflow-x: clip;
+    width: 100%;
+}
+
+::selection {
+    color: var(--primary);
+    background-color: var(--soodoh-elevated-30);
+}
+
+input {
+    font-family: var(--font);
+}
+
+body {
+    margin: 0;
+    color: var(--primary);
+    background: var(--background);
+    font-family: var(--font);
+    overflow-x: clip;
+    width: 100%;
+}
+
+.font-brand, .yr-brand {
+    font-family: var(--font-brand);
+}
+
+.font-mono {
+    font-family: var(--font-mono);
+}
+
+code, kbd, samp, pre {
+    font-family: var(--font-mono);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--font-brand);
+    font-weight: 600;
+    margin-block: 0;
+    margin-inline: 0;
+    line-height: 120%;
+}
+
+h1,
+h2 {
+    letter-spacing: -2%;
+    line-height: 110%;
+}
+
+h1 {
+    font-size: 43px;
+}
+
+h2 {
+    font-size: 36px;
+}
+
+h3 {
+    font-size: 24px;
+}
+
+h4 {
+    font-size: 17px;
+}
+
+h5 {
+    font-size: 14px;
+}
+
+h6 {
+    font-size: 12px;
+}
+
+p,
+a,
+li {
+    margin: 0;
+    font-size: 16px;
+    line-height: 122%;
+    color: var(--secondary);
+}
+
+strong {
+    font-weight: 600;
+}
+
+a {
+    color: inherit;
+    text-underline-offset: 4px;
+
+    &:not(.button):focus-visible {
+        border-radius: 5px;
+    }
+}
+
+svg,
+img {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+}
+
+button {
+    appearance: none;
+    letter-spacing: inherit;
+    word-spacing: unset;
+    line-height: inherit;
+    text-indent: 0;
+    text-shadow: none;
+    text-align: center;
+    cursor: pointer;
+    box-sizing: border-box;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+}
+
+:is(.button, button.button, button:where(:not([class]), .button), .card, .toggle-button) {
+    --size: 38px;
+
+    color: var(--primary);
+    background-color: transparent;
+    font-size: 16px;
+    font-weight: 500;
+    min-height: var(--size);
+    padding: 9px 16px;
+    border-radius: calc(var(--size) / 2);
+    border: none;
+    transition:
+        0.18s background-color var(--ease-tactile),
+        0.18s transform var(--ease-tactile),
+        0.18s opacity var(--ease-tactile),
+        0.18s color var(--ease-tactile),
+        0.18s box-shadow var(--ease-tactile);
+    will-change: transform;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+
+    &:not(.transparent) {
+        background-color: var(--soodoh-elevated-7);
+    }
+
+    &.transparent {
+        background-color: transparent !important;
+    }
+
+    &:active {
+        background-color: var(--soodoh-elevated-15);
+    }
+
+    /* Soodoh tactile principle: Only actual action buttons scale on active */
+    &:not(.card):not(.no-scale):not(.toggle-button):active {
+        transform: scale(0.97);
+    }
+
+    &.primary {
+        color: var(--btn-primary-text, var(--white));
+        background-color: var(--soodoh-accent);
+
+        &:active {
+            background-color: var(--soodoh-accent-press);
+            transform: scale(0.97);
+        }
+    }
+
+    &.circle {
+        height: var(--size);
+        width: var(--size);
+        padding: 0;
+        justify-content: center;
+        border-radius: calc(var(--size) / 2);
+    }
+
+    &.card,
+    &:where(.card, .toggle-button) {
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        border-radius: 14px;
+        padding: 14px 18px;
+        gap: var(--gap-3);
+
+        &:active {
+            transform: none;
+        }
+
+        & svg {
+            width: 21px;
+            height: 21px;
+        }
+    }
+
+    &:not(.card):not(.circle):not(.toggle-button):has(svg) {
+        padding-inline-start: 14px;
+    }
+
+    &:disabled,
+    &.disabled {
+        opacity: 0.38;
+        pointer-events: none;
+        cursor: not-allowed;
+
+        &:not(.selected) {
+            box-shadow: none;
+        }
+
+        > * > p {
+            color: inherit;
+        }
+    }
+
+    > * > p,
+    > *:not(svg) {
+        transition: 0.18s opacity, 0.18s color;
+    }
+
+    &.selected {
+        box-shadow: none;
+    }
+
+    &.primary.selected {
+        color: var(--btn-primary-text, var(--white));
+        background-color: var(--soodoh-accent);
+        box-shadow: none;
+    }
+
+    &.transparent.selected {
+        background-color: transparent !important;
+        box-shadow: none;
+    }
+
+    & svg {
+        flex: 0 0 auto;
+        height: 18px;
+        width: 18px;
+        stroke-width: 1.8px;
+    }
+}
+
+.transparent {
+    background-color: transparent !important;
+    background: transparent !important;
+}
+
+@media (hover: hover) {
+    :is(.button, button.button, button:where(:not([class]), .button), .card, .toggle-button):not(.transparent):hover {
+        background-color: var(--soodoh-elevated-10);
+    }
+
+    :is(.button, button.button, button:where(:not([class]), .button), .card, .toggle-button).transparent:hover {
+        background-color: var(--soodoh-elevated-7) !important;
+    }
+
+    :is(.button, button.button, button:where(:not([class]), .button), .card, .toggle-button):active {
+        background-color: var(--soodoh-elevated-15);
+    }
+
+    :is(.button, button.button, button:where(:not([class]), .button), .card, .toggle-button).transparent:active {
+        background-color: var(--soodoh-elevated-10) !important;
+    }
+
+    :is(.button, button.button, button:where(:not([class]), .button)).primary:hover {
+        background-color: var(--soodoh-accent-hover);
+    }
+
+    :is(.button, button.button, button:where(:not([class]), .button)).primary:active {
+        background-color: var(--soodoh-accent-press);
+    }
+}
+
+/* Explicitly prevent click transforms on non-action button elements */
+.cot-trigger,
+.tier-trigger,
+.dropdown-trigger,
+.reasoning-header,
+.dropdown-item,
+.tier-item,
+.context-circle-btn {
+    transform: none !important;
+
+    &:active {
+        transform: none !important;
+    }
+}
+
+a.button {
+    text-decoration: none;
+}
+
+button:focus:not(:focus-visible),
+.button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+    outline: none;
+}
+
+button:focus-visible,
+.button:focus-visible,
+a:focus-visible {
+    outline: 1.5px solid var(--border-hover);
+    outline-offset: 2px;
+}
+
+.action-buttons {
+    display: flex;
+    gap: var(--gap-1);
+
+    & > button,
+    & > .button {
+        border-radius: 30px;
+    }
+}
+
+.input-field,
+.dropdown {
+    color: var(--primary);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    align-items: center;
+    transition:
+        0.18s background-color var(--ease-tactile),
+        0.18s border-color var(--ease-tactile),
+        0.15s box-shadow var(--ease-tactile),
+        0.15s transform var(--ease-tactile);
+    background-color: var(--soodoh-elevated-5);
+    box-shadow: none;
+    display: inline-flex;
+    box-sizing: border-box;
+
+    &:focus-within {
+        background-color: var(--soodoh-elevated-8, var(--soodoh-elevated-7));
+        border-color: var(--border-hover);
+        box-shadow: 0 0 0 1px var(--border-hover);
+        outline: none;
+    }
+}
+
+@media (hover: hover) {
+    .input-field:hover,
+    .dropdown:hover {
+        background-color: var(--soodoh-elevated-8, var(--soodoh-elevated-7));
+        border-color: var(--border-hover, var(--border));
+    }
+}
+
+.input-field {
+    gap: 9px;
+    width: 100%;
+    cursor: text;
+}
+
+:where(.input-field input, .dropdown select) {
+    appearance: none;
+    min-width: 0;
+    width: 100%;
+    color: inherit;
+    background: none;
+    border: none;
+    outline: none;
+    font: inherit;
+    font-weight: 500;
+    letter-spacing: inherit;
+}
+
+:where(.input-field input)::placeholder {
+    color: var(--tertiary);
+    font-weight: 500;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.input-field.disabled,
+.dropdown.disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.glass-children {
+    & > * button:not(.primary),
+    & > * .button:not(.primary),
+    & > * .checkbox-control,
+    & > * .input-field,
+    & > * .dropdown,
+    & > * .skeleton {
+        --soodoh-elevated-7: color-mix(in srgb, var(--soodoh-elevated) 9%, transparent);
+
+        backdrop-filter: var(--glass-filter);
+    }
+}
+
+@media screen and (max-width: 535px) {
+    h1 {
+        font-size: 32px;
+    }
+
+    h2 {
+        font-size: 24px;
+    }
+
+    h3 {
+        font-size: 19px;
+    }
+
+    .action-buttons {
+        flex-wrap: wrap;
+    }
+
+    :is(.button, button.button, button:where(:not([class]), .button), .card, .toggle-button).card {
+        padding: 12px 14px;
+        gap: var(--gap-2, 8px);
+    }
+}
+
+@media screen and (min-width: 536px) and (max-width: 768px) {
+    h1 {
+        font-size: 36px;
+    }
+
+    h2 {
+        font-size: 28px;
+    }
+
+    h3 {
+        font-size: 21px;
+    }
+}
+
+/*
+ * Sovereign Monochrome Foundation (5-Token Scale)
+ * White:          #fcfcfc (rgb 252, 252, 252)
+ * Alabaster Grey: #eaeaea (rgb 234, 234, 234)
+ * Dust Grey:      #d4d4d4 (rgb 212, 212, 212)
+ * Dim Grey:       #737373 (rgb 115, 115, 115)
+ * Onyx:           #0a0a0a (rgb 10, 10, 10)
+ */
+:root,
+:root[data-theme="light"],
+[data-theme="light"] {
+    --primary: #0a0a0a;
+    --secondary: #737373;
+    --tertiary: #8e8e8e;
+    --white: #fcfcfc;
+    --border: rgba(10, 10, 10, 0.08);
+    --border-hover: rgba(10, 10, 10, 0.16);
+
+    --bg-surface: #fcfcfc;
+    --bg-card: #ffffff;
+    --bg-composer: #f4f4f4;
+    --bg-hover: #eaeaea;
+    --bg-active: #d4d4d4;
+    --background: var(--bg-surface);
+
+    --soodoh-accent: #0a0a0a;
+    --soodoh-accent-hover: #1e1e1e;
+    --soodoh-accent-press: #000000;
+    --soodoh-accent-elevated-15: rgba(10, 10, 10, 0.12);
+    --soodoh-accent-elevated-30: rgba(10, 10, 10, 0.22);
+    --accent: var(--soodoh-accent);
+    --accent-hover: var(--soodoh-accent-hover);
+    --accent-press: var(--soodoh-accent-press);
+    --accent-soft: #eaeaea;
+    --accent-warm: var(--soodoh-accent);
+    --btn-primary-bg: var(--soodoh-accent);
+    --btn-primary-text: #fcfcfc;
+    --btn-primary-hover: var(--soodoh-accent-hover);
+    --btn-primary-active: var(--soodoh-accent-press);
+    --primary-btn-text: var(--btn-primary-text);
+
+    --soodoh-elevated: #0a0a0a;
+    --elevated: var(--soodoh-elevated);
+    --soodoh-elevated-5: rgba(10, 10, 10, 0.04);
+    --soodoh-elevated-7: rgba(10, 10, 10, 0.065);
+    --soodoh-elevated-10: rgba(10, 10, 10, 0.095);
+    --soodoh-elevated-15: rgba(10, 10, 10, 0.14);
+    --soodoh-elevated-20: rgba(10, 10, 10, 0.19);
+    --soodoh-elevated-25: rgba(10, 10, 10, 0.24);
+    --soodoh-elevated-30: rgba(10, 10, 10, 0.29);
+    --soodoh-elevated-40: rgba(10, 10, 10, 0.39);
+    --soodoh-elevated-50: rgba(10, 10, 10, 0.49);
+    --elevated-5: var(--soodoh-elevated-5);
+    --elevated-7: var(--soodoh-elevated-7);
+    --elevated-10: var(--soodoh-elevated-10);
+    --elevated-15: var(--soodoh-elevated-15);
+    --elevated-20: var(--soodoh-elevated-20);
+    --elevated-25: var(--soodoh-elevated-25);
+    --elevated-30: var(--soodoh-elevated-30);
+    --elevated-40: var(--soodoh-elevated-40);
+    --elevated-50: var(--soodoh-elevated-50);
+
+    --color-success: var(--primary);
+    --color-warning: var(--primary);
+    --color-error: var(--primary);
+    --tooltip-bg: #ffffff;
+    --tooltip-color: #0a0a0a;
+    --tooltip-border: rgba(10, 10, 10, 0.1);
+    --tooltip-shadow: rgba(0, 0, 0, 0.12);
+    --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.03), 0 12px 28px rgba(0, 0, 0, 0.04);
+    --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03);
+    --bg-gradient-start: #fcfcfc;
+    --bg-gradient-end: #eaeaea;
+    --intro-gradient-start: var(--bg-gradient-start);
+    --intro-gradient-end: var(--bg-gradient-end);
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] {
+    --primary: #fcfcfc;
+    --secondary: #d4d4d4;
+    --tertiary: #737373;
+    --white: #fcfcfc;
+    --border: rgba(252, 252, 252, 0.08);
+    --border-hover: rgba(252, 252, 252, 0.16);
+
+    --bg-surface: #0a0a0a;
+    --bg-card: #121212;
+    --bg-composer: #141414;
+    --bg-hover: rgba(252, 252, 252, 0.07);
+    --bg-active: rgba(252, 252, 252, 0.12);
+    --background: var(--bg-surface);
+
+    --soodoh-accent: #fcfcfc;
+    --soodoh-accent-hover: #ffffff;
+    --soodoh-accent-press: #d4d4d4;
+    --soodoh-accent-elevated-15: rgba(252, 252, 252, 0.12);
+    --soodoh-accent-elevated-30: rgba(252, 252, 252, 0.22);
+    --accent: var(--soodoh-accent);
+    --accent-hover: var(--soodoh-accent-hover);
+    --accent-press: var(--soodoh-accent-press);
+    --accent-soft: rgba(252, 252, 252, 0.08);
+    --accent-warm: var(--soodoh-accent);
+    --btn-primary-bg: var(--soodoh-accent);
+    --btn-primary-text: #0a0a0a;
+    --btn-primary-hover: var(--soodoh-accent-hover);
+    --btn-primary-active: var(--soodoh-accent-press);
+    --primary-btn-text: var(--btn-primary-text);
+
+    --soodoh-elevated: #fcfcfc;
+    --elevated: var(--soodoh-elevated);
+    --soodoh-elevated-5: rgba(252, 252, 252, 0.04);
+    --soodoh-elevated-7: rgba(252, 252, 252, 0.065);
+    --soodoh-elevated-10: rgba(252, 252, 252, 0.095);
+    --soodoh-elevated-15: rgba(252, 252, 252, 0.14);
+    --soodoh-elevated-20: rgba(252, 252, 252, 0.19);
+    --soodoh-elevated-25: rgba(252, 252, 252, 0.24);
+    --soodoh-elevated-30: rgba(252, 252, 252, 0.28);
+    --soodoh-elevated-40: rgba(252, 252, 252, 0.38);
+    --soodoh-elevated-50: rgba(252, 252, 252, 0.48);
+    --elevated-5: var(--soodoh-elevated-5);
+    --elevated-7: var(--soodoh-elevated-7);
+    --elevated-10: var(--soodoh-elevated-10);
+    --elevated-15: var(--soodoh-elevated-15);
+    --elevated-20: var(--soodoh-elevated-20);
+    --elevated-25: var(--soodoh-elevated-25);
+    --elevated-30: var(--soodoh-elevated-30);
+    --elevated-40: var(--soodoh-elevated-40);
+    --elevated-50: var(--soodoh-elevated-50);
+
+    --color-success: var(--primary);
+    --color-warning: var(--primary);
+    --color-error: var(--primary);
+    --tooltip-bg: #1a1a1a;
+    --tooltip-color: #fcfcfc;
+    --tooltip-border: rgba(252, 252, 252, 0.1);
+    --tooltip-shadow: rgba(0, 0, 0, 0.45);
+    --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.32);
+    --shadow-dropdown: 0 16px 38px rgba(0, 0, 0, 0.45), 0 2px 7px rgba(0, 0, 0, 0.25);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
+    --bg-gradient-start: #0a0a0a;
+    --bg-gradient-end: #141414;
+    --intro-gradient-start: var(--bg-gradient-start);
+    --intro-gradient-end: var(--bg-gradient-end);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --primary: #fcfcfc;
+        --secondary: #d4d4d4;
+        --tertiary: #737373;
+        --white: #fcfcfc;
+        --border: rgba(252, 252, 252, 0.08);
+        --border-hover: rgba(252, 252, 252, 0.16);
+        --bg-surface: #0a0a0a;
+        --bg-card: #121212;
+        --bg-composer: #141414;
+        --bg-hover: rgba(252, 252, 252, 0.07);
+        --bg-active: rgba(252, 252, 252, 0.12);
+        --background: var(--bg-surface);
+        --soodoh-accent: #fcfcfc;
+        --soodoh-accent-hover: #ffffff;
+        --soodoh-accent-press: #d4d4d4;
+        --soodoh-accent-elevated-15: rgba(252, 252, 252, 0.12);
+        --soodoh-accent-elevated-30: rgba(252, 252, 252, 0.22);
+        --accent: var(--soodoh-accent);
+        --accent-hover: var(--soodoh-accent-hover);
+        --accent-press: var(--soodoh-accent-press);
+        --accent-soft: rgba(252, 252, 252, 0.08);
+        --accent-warm: var(--soodoh-accent);
+        --btn-primary-bg: var(--soodoh-accent);
+        --btn-primary-text: #0a0a0a;
+        --btn-primary-hover: var(--soodoh-accent-hover);
+        --btn-primary-active: var(--soodoh-accent-press);
+        --primary-btn-text: var(--btn-primary-text);
+        --soodoh-elevated: #fcfcfc;
+        --elevated: var(--soodoh-elevated);
+        --soodoh-elevated-5: rgba(252, 252, 252, 0.04);
+        --soodoh-elevated-7: rgba(252, 252, 252, 0.065);
+        --soodoh-elevated-10: rgba(252, 252, 252, 0.095);
+        --soodoh-elevated-15: rgba(252, 252, 252, 0.14);
+        --soodoh-elevated-20: rgba(252, 252, 252, 0.19);
+        --soodoh-elevated-25: rgba(252, 252, 252, 0.24);
+        --soodoh-elevated-30: rgba(252, 252, 252, 0.28);
+        --soodoh-elevated-40: rgba(252, 252, 252, 0.38);
+        --soodoh-elevated-50: rgba(252, 252, 252, 0.48);
+        --elevated-5: var(--soodoh-elevated-5);
+        --elevated-7: var(--soodoh-elevated-7);
+        --elevated-10: var(--soodoh-elevated-10);
+        --elevated-15: var(--soodoh-elevated-15);
+        --elevated-20: var(--soodoh-elevated-20);
+        --elevated-25: var(--soodoh-elevated-25);
+        --elevated-30: var(--soodoh-elevated-30);
+        --elevated-40: var(--soodoh-elevated-40);
+        --elevated-50: var(--soodoh-elevated-50);
+        --color-success: var(--primary);
+        --color-warning: var(--primary);
+        --color-error: var(--primary);
+        --tooltip-bg: #1a1a1a;
+        --tooltip-color: #fcfcfc;
+        --tooltip-border: rgba(252, 252, 252, 0.1);
+        --tooltip-shadow: rgba(0, 0, 0, 0.45);
+        --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.32);
+        --shadow-dropdown: 0 16px 38px rgba(0, 0, 0, 0.45), 0 2px 7px rgba(0, 0, 0, 0.25);
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
+        --bg-gradient-start: #0a0a0a;
+        --bg-gradient-end: #141414;
+        --intro-gradient-start: var(--bg-gradient-start);
+        --intro-gradient-end: var(--bg-gradient-end);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 1ms !important;
+    }
+}

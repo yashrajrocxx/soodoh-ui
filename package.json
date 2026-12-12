@@ -1,0 +1,80 @@
+{
+    "name": "soodoh-ui",
+    "version": "0.2.4",
+    "description": "Sovereign tactile UI component suite and design system for AI reasoning workspaces, research interfaces, and agent environments",
+    "type": "module",
+    "packageManager": "pnpm@11.5.0",
+    "license": "GPL-3.0-only",
+    "keywords": [
+        "react",
+        "react19",
+        "typescript",
+        "ai",
+        "agents",
+        "reasoning",
+        "deliberation",
+        "ui",
+        "components",
+        "design-system",
+        "monochrome"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/soodoh/soodoh-ui.git"
+    },
+    "bugs": {
+        "url": "https://github.com/soodoh/soodoh-ui/issues"
+    },
+    "homepage": "https://github.com/soodoh/soodoh-ui#readme",
+    "sideEffects": [
+        "**/*.css"
+    ],
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "require": "./dist/index.cjs",
+            "default": "./dist/index.js"
+        },
+        "./styles.css": "./dist/styles.css",
+        "./dist/styles.css": "./dist/styles.css",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "README.md",
+        "LICENSE",
+        "llms.txt",
+        "docs/api.md"
+    ],
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "check": "tsc --noEmit",
+        "package": "rm -rf dist && vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json && node scripts/bundle-css.cjs",
+        "prepack": "npm run package"
+    },
+    "dependencies": {
+        "lucide-react": "^1.47.0"
+    },
+    "peerDependencies": {
+        "react": ">=18.0.0",
+        "react-dom": ">=18.0.0"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.2",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@vitejs/plugin-react": "^4.3.4",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "typescript": "^5.6.3",
+        "vite": "^6.2.0"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}
