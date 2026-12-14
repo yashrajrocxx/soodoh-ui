@@ -1,0 +1,38 @@
+<svg width="1200" height="1200" viewBox="0 0 1200 1200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="soodoh_bg_grad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(920 260) rotate(132) scale(1180)">
+      <stop offset="0" stop-color="#48A6F8" />
+      <stop offset="0.28" stop-color="#FA500F" />
+      <stop offset="0.58" stop-color="#D41908" />
+      <stop offset="0.88" stop-color="#17171B" />
+      <stop offset="1" stop-color="#0F0F12" />
+    </radialGradient>
+    <linearGradient id="soodoh_warm_corner" x1="880" y1="740" x2="1180" y2="1180" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFAF01" stop-opacity="0.85" />
+      <stop offset="0.55" stop-color="#3B82F6" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#1D4ED8" stop-opacity="0.9" />
+    </linearGradient>
+    <filter id="soodoh_inner_shadow" x="260" y="150" width="720" height="880" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix" />
+      <feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape" />
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+      <feOffset dy="4" />
+      <feGaussianBlur stdDeviation="2" />
+      <feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1" />
+      <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0" />
+      <feBlend mode="normal" in2="shape" result="effect1_innerShadow" />
+    </filter>
+  </defs>
+  <rect width="1200" height="1200" rx="220" fill="url(#soodoh_bg_grad)" />
+  <rect width="1200" height="1200" rx="220" fill="url(#soodoh_warm_corner)" fill-opacity="0.55" />
+  <g filter="url(#soodoh_inner_shadow)" fill="#EBEAE1">
+    <rect x="480" y="162" width="360" height="158" rx="15" />
+    <path d="M630 860C630 851.716 636.716 845 645 845H775C783.284 845 790 851.716 790 860V990C790 998.284 783.284 1005 775 1005H645C636.716 1005 630 998.284 630 990V860Z" />
+    <path d="M423 775C423 766.716 429.716 760 438 760H563V915C563 923.284 556.284 930 548 930H438C429.716 930 423 923.284 423 915V775Z" />
+    <path d="M560 640H645C653.284 640 660 646.716 660 655V745C660 753.284 653.284 760 645 760H560V640Z" />
+    <path d="M280 575C280 566.716 286.716 560 295 560H543C554.046 560 563 568.954 563 580V640H295C286.716 640 280 633.284 280 625V575Z" />
+    <rect x="280" y="320" width="200" height="320" rx="15" />
+    <rect x="790" y="487" width="170" height="358" rx="15" />
+    <path d="M681 495C681 486.716 687.716 480 696 480H945C953.284 480 960 486.716 960 495V625C960 633.284 953.284 640 945 640H696C687.716 640 681 633.284 681 625V495Z" />
+  </g>
+</svg>

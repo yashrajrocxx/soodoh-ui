@@ -1,9 +1,10 @@
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-    plugins: [react()],
+    plugins: [tailwindcss(), react()],
     build: {
         outDir: "dist",
         emptyOutDir: false,
@@ -14,8 +15,14 @@ export default defineConfig({
             formats: ["es", "cjs"],
         },
         rollupOptions: {
-            external: ["react", "react-dom", "react/jsx-runtime"],
+            external: ["react", "react-dom", "react/jsx-runtime", "lucide-react", "motion", "motion/react"],
             output: {
+                assetFileNames: (assetInfo) => {
+                    if (assetInfo.name && assetInfo.name.endsWith(".css")) {
+                        return "styles.css";
+                    }
+                    return "[name][extname]";
+                },
                 globals: {
                     react: "React",
                     "react-dom": "ReactDOM",
