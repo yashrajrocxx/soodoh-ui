@@ -1,15 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import type { SurfaceMode, ThemePreference } from '../lib/index';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MotionConfig } from 'motion/react';
+import type { ThemePreference } from '../lib/index';
 import { ChatShowcasePage } from './ChatShowcasePage';
 import { ComponentsPage } from './ComponentsPage';
 import { DesignPage } from './DesignPage';
+import { DocsPage } from './DocsPage';
 import { HomePage } from './HomePage';
 
-type RouteId = 'home' | 'chat' | 'components' | 'design';
+type RouteId = 'home' | 'chat' | 'components' | 'design' | 'docs';
 
 interface ParsedLocation {
   route: RouteId;
-  chatSurface: SurfaceMode;
   chatTemp: boolean;
 }
 
@@ -18,22 +19,22 @@ function parsePathname(pathname: string, search: string): ParsedLocation {
   const params = new URLSearchParams(search);
   const isTempQuery = params.get('temp') === '1' || params.get('temporary') === '1';
 
-  if (clean === '/chat' || clean === '/work') {
-    return { route: 'chat', chatSurface: 'work', chatTemp: isTempQuery };
+  if (clean === '/chat' || clean === '/work' || clean === '/code') {
+    return { route: 'chat', chatTemp: isTempQuery };
   }
   if (clean === '/temporary' || clean === '/temp') {
-    return { route: 'chat', chatSurface: 'work', chatTemp: true };
-  }
-  if (clean === '/code') {
-    return { route: 'chat', chatSurface: 'code', chatTemp: false };
+    return { route: 'chat', chatTemp: true };
   }
   if (clean === '/components') {
-    return { route: 'components', chatSurface: 'work', chatTemp: false };
+    return { route: 'components', chatTemp: false };
   }
   if (clean === '/design' || clean === '/tokens' || clean === '/demo') {
-    return { route: 'design', chatSurface: 'work', chatTemp: false };
+    return { route: 'design', chatTemp: false };
   }
-  return { route: 'home', chatSurface: 'work', chatTemp: false };
+  if (clean === '/docs' || clean === '/doc' || clean === '/guide') {
+    return { route: 'docs', chatTemp: false };
+  }
+  return { route: 'home', chatTemp: false };
 }
 
 export function App() {
@@ -43,13 +44,32 @@ export function App() {
   const [theme, setTheme] = useState<ThemePreference>('light');
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
-  // Synchronize documentElement .light / .dark classes and color-scheme
+  const hasMountedThemeRef = useRef(false);
+  const themeTransitionTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     const root = document.documentElement;
+    const triggerUnifiedTransition = () => {
+      if (!hasMountedThemeRef.current) return;
+      if (themeTransitionTimerRef.current !== null) {
+        window.clearTimeout(themeTransitionTimerRef.current);
+      }
+      root.classList.add('theme-transitioning');
+      themeTransitionTimerRef.current = window.setTimeout(() => {
+        root.classList.remove('theme-transitioning');
+        themeTransitionTimerRef.current = null;
+      }, 140);
+    };
+
     const apply = (isDark: boolean) => {
+      const currentlyDark = root.classList.contains('dark');
+      if (hasMountedThemeRef.current && currentlyDark !== isDark) {
+        triggerUnifiedTransition();
+      }
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
       root.style.colorScheme = isDark ? 'dark' : 'light';
+      hasMountedThemeRef.current = true;
     };
 
     if (theme === 'system') {
@@ -64,9 +84,19 @@ export function App() {
     return undefined;
   }, [theme]);
 
-  // Listen to browser back/forward history events
   useEffect(() => {
-    const onPopState = () => {
+    return () => {
+      if (themeTransitionTimerRef.current !== null) {
+        window.clearTimeout(themeTransitionTimerRef.current);
+      }
+      document.documentElement.classList.remove('theme-transitioning');
+    };
+  }, []);
+
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const state = e.state as { soodohNav?: boolean } | null;
+      if (state?.soodohNav) return;
       setLoc(parsePathname(window.location.pathname, window.location.search));
     };
     window.addEventListener('popstate', onPopState);
@@ -83,10 +113,10 @@ export function App() {
     window.scrollTo({ top: 0 });
   }, []);
 
+  let page: React.ReactNode;
   if (loc.route === 'chat') {
-    return (
+    page = (
       <ChatShowcasePage
-        initialSurface={loc.chatSurface}
         initialTemporary={loc.chatTemp}
         initialPrompt={pendingPrompt}
         onConsumeInitialPrompt={() => setPendingPrompt(null)}
@@ -95,35 +125,41 @@ export function App() {
         onNavigate={(p) => navigate(p)}
       />
     );
-  }
-
-  if (loc.route === 'components') {
-    return (
+  } else if (loc.route === 'components') {
+    page = (
       <ComponentsPage
         theme={theme}
         onThemeChange={setTheme}
         onNavigate={(p) => navigate(p)}
       />
     );
-  }
-
-  if (loc.route === 'design') {
-    return (
+  } else if (loc.route === 'design') {
+    page = (
       <DesignPage
         theme={theme}
         onThemeChange={setTheme}
         onNavigate={(p) => navigate(p)}
       />
     );
+  } else if (loc.route === 'docs') {
+    page = (
+      <DocsPage
+        theme={theme}
+        onThemeChange={setTheme}
+        onNavigate={(p) => navigate(p)}
+      />
+    );
+  } else {
+    page = (
+      <HomePage
+        theme={theme}
+        onThemeChange={setTheme}
+        onNavigate={navigate}
+      />
+    );
   }
 
-  return (
-    <HomePage
-      theme={theme}
-      onThemeChange={setTheme}
-      onNavigate={navigate}
-    />
-  );
+  return <MotionConfig reducedMotion="user">{page}</MotionConfig>;
 }
 
 export default App;

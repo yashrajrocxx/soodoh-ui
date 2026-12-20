@@ -1,8 +1,9 @@
 import React from 'react';
 import { cn } from '../utils';
+import { ArrowUp, Grid2x22, Spinner, Ghost } from './PixelIcons';
 
 /**
- * Geometric Soodoh "S" vector emblem derived directly from the uploaded Soodoh SVG asset.
+ * Geometric Soodoh "S" vector emblem derived directly from the Soodoh logo SVG asset.
  */
 export function SoodohMark({ className = 'w-11 h-12' }: { className?: string }) {
   return (
@@ -31,7 +32,7 @@ export interface SoodohLogoProps {
 }
 
 /**
- * Soodoh badge + wordmark lockup matching DESIGN.md section 10.
+ * Soodoh badge + wordmark lockup matching DESIGN.md.
  */
 export function SoodohLogo({ showText = true, size = 'md', className }: SoodohLogoProps) {
   const tileSize =
@@ -86,70 +87,28 @@ export function SoodohColorBars({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * 4-block Apps icon (3 aligned squares + top-right slightly rotated tile)
+ * Pixelart 2x2 apps grid icon.
  */
 export function AppsGridIcon({ className = 'size-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.45"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect x="2.2" y="2.2" width="4.4" height="4.4" rx="1" />
-      <rect x="2.2" y="9.4" width="4.4" height="4.4" rx="1" />
-      <rect x="9.4" y="9.4" width="4.4" height="4.4" rx="1" />
-      <rect x="9.4" y="2.2" width="4.4" height="4.4" rx="1" transform="rotate(15 11.6 4.4)" />
-    </svg>
-  );
+  return <Grid2x22 className={className} aria-hidden="true" />;
 }
 
 /**
- * Crisp 8-dot circular ring icon for Context in sidebar
+ * Pixelart circular dot-ring icon for Context.
  */
 export function ContextNodesIcon({ className = 'size-4' }: { className?: string }) {
-  const dots = [0, 45, 90, 135, 180, 225, 270, 315];
-  return (
-    <svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden="true">
-      {dots.map((deg) => {
-        const rad = (deg * Math.PI) / 180;
-        const cx = +(8 + 5.1 * Math.cos(rad)).toFixed(2);
-        const cy = +(8 + 5.1 * Math.sin(rad)).toFixed(2);
-        return <circle key={deg} cx={cx} cy={cy} r="1.05" />;
-      })}
-    </svg>
-  );
+  return <Spinner className={className} aria-hidden="true" />;
 }
 
 /**
- * Top-right dashed speech bubble icon for Temporary Chat
+ * Pixelart Ghost icon for Temporary Chat (consistent across desktop and mobile).
  */
 export function TemporaryChatIcon({ className = 'size-[18px]' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path
-        d="M10 2.75C5.996 2.75 2.75 5.996 2.75 10c0 1.38.386 2.67 1.055 3.768L2.95 17.05l3.282-.855A7.213 7.213 0 0 0 10 17.25c4.004 0 7.25-3.246 7.25-7.25S14.004 2.75 10 2.75Z"
-        strokeDasharray="3.2 2.3"
-      />
-    </svg>
-  );
+  return <Ghost className={className} aria-hidden="true" />;
 }
 
 /**
- * Inline crisp Google Calendar '31' icon (zero external network dependency)
+ * Inline crisp Google Calendar '31' icon (zero external network dependency).
  */
 export function GoogleCalendarIcon({ className = 'size-4' }: { className?: string }) {
   return (
@@ -177,28 +136,14 @@ export function GoogleCalendarIcon({ className = 'size-4' }: { className?: strin
 }
 
 /**
- * Crisp upward arrow matching composer send button
+ * Crisp pixelart upward arrow for the composer send button.
  */
 export function SendArrowIcon({ className = 'size-4' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="square"
-      strokeLinejoin="miter"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M8 12.75V3.75" />
-      <path d="M4.25 7.25 8 3.5l3.75 3.75" />
-    </svg>
-  );
+  return <ArrowUp className={className} aria-hidden="true" />;
 }
 
 /**
- * Multi-color isometric grid cube icon for Soodoh Code models
+ * Multi-color isometric grid cube icon for Soodoh Code models.
  */
 export function CodeModelCubeIcon({ className = 'size-4' }: { className?: string }) {
   return (

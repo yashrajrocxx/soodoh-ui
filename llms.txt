@@ -1,386 +1,81 @@
-# Soodoh UI (soodoh-ui)
+# soodoh-ui — LLM / Coding Agent Context
 
-> Sovereign, tactile UI design system and component suite built exclusively for React 18 and 19, TypeScript, AI agent reasoning workspaces, literature research interfaces, and cognitive environments.
+soodoh-ui is a React 18/19 + TypeScript component library and design system for AI workspaces, streaming agentic reasoning, live voice mode, and responsive research apps.
 
-## Quickstart
+## Install & Setup
 
 ```bash
 npm install soodoh-ui
 ```
 
-Import global tokens and styling once in your root `main.tsx`, `index.tsx`, or `App.tsx`:
+Import CSS once at app root:
+- Standalone compiled CSS: `import "soodoh-ui/styles.css";`
+- Uncompiled tokens + Tailwind v4 source: `import "soodoh-ui/tokens.css";`
 
+Wrap root app in:
 ```tsx
-import "soodoh-ui/styles.css";
+import { MotionConfig } from "motion/react";
+<MotionConfig reducedMotion="user">{children}</MotionConfig>
 ```
 
-Import components directly:
+## Theme Rules (CRITICAL)
 
-```tsx
-import {
-    Button,
-    Composer,
-    ChainOfThought,
-    ChainOfThoughtStep,
-    ActionApproval,
-    CitationChip,
-    MemoryCard,
-    ThinkingOrb,
-    SoodohSparkle,
-    Tooltip
-} from "soodoh-ui";
-```
+- Toggle Light/Dark by setting `class="dark"` or `class="light"` and `style.colorScheme` on `<html>`.
+- Briefly apply `html.theme-transitioning` (~140ms) for smooth synchronized color/border transitions (do NOT animate `box-shadow` across `*`).
+- ALWAYS use semantic CSS variables for every surface, border, and text color:
+  - Surfaces: `--bg-sidebar`, `--bg-sidebar-subtle`, `--bg-sidebar-tabs`, `--bg-subtle`, `--bg-default`, `--bg-card`, `--bg-menu`, `--bg-input`, `--bg-input-soft`, `--bg-user-bubble`
+  - Borders: `--border-default`, `--border-darker`, `--basic-gray-alpha-4`, `--basic-gray-alpha-8`
+  - Text: `--text-default`, `--text-inverted`, `--text-subtle`, `--text-muted`, `--text-hint`
+  - States: `--state-ghost-hover`, `--state-ghost-press`, `--state-soft`, `--state-soft-hover`, `--state-primary`, `--state-primary-hover`, `--state-disabled`
+  - Brand: `--brand-500` (`#fa500f`), `--switch-on` (`#1ea85f` light / `#22b567` dark)
+- NEVER hardcode `bg-white`, `bg-black`, `text-black`, or `neutral-*`/`zinc-*` on cards, inputs, borders, or menus.
 
----
+## Icon Rules (CRITICAL)
 
-## Design System and Theme Customization
+- Use `SoodohLogo` / `SoodohMark` for brand identity.
+- Use `PixelIcons.<Name>` (from `pixelarticons/react`) and `TemporaryChatIcon` (`Ghost`) for all UI icons.
+- Do NOT use generic AI sparkle icons (`Sparkles` is intentionally excluded).
 
-Soodoh UI uses 100% sovereign CSS custom properties built on a 5-token monochrome palette with zero Tailwind, CSS-in-JS, or external font runtime dependencies. Customize any token on `:root` or on specific containers:
+## Exported Components
 
-```css
-:root {
-    /* 5-Token Sovereign Monochrome Palette */
-    --soodoh-white: #fcfcfc;
-    --soodoh-alabaster: #eaeaea;
-    --soodoh-dust: #d4d4d4;
-    --soodoh-dim: #737373;
-    --soodoh-onyx: #0a0a0a;
+Controls & Menus:
+- `TactileButton` (`variant`: `primary` | `ghost` | `soft` | `light` | `accent` | `danger` | `dangerSoft`, `size`: `xs` | `sm` | `md` | `icon` | `iconSm`)
+- `getTactileButtonClassName`
+- `DropdownMenu`, `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuDivider`, `DropdownMenuSubHeader`, `DropdownMenuLink`
 
-    /* Semantic Theme Tokens (Dark Default) */
-    --background: #0a0a0a;
-    --primary: #fcfcfc;
-    --secondary: #d4d4d4;
-    --tertiary: #737373;
-    --border: rgba(252, 252, 252, 0.08);
-    --soodoh-accent: #fcfcfc;
+Chat, Agent & Voice:
+- `ChatComposer` (`value`, `onChange`, `onSubmit`, `model`, `onModelChange`, `enabledTools`, `onToggleTool`, `onOpenFullVoice`, `placeholder`)
+- `AssistantTrace` (`trace: AssistantTraceData`, `isStreaming?`, `visibleSteps?`, `defaultOpen?`)
+- `VoiceBlobCanvas` (`phase: VoiceStagePhase`, `levelRef`, `tuner`, `micMuted?`, `voiceActive?`, `onTapBlob?`)
+- `FullVoiceMode` (`onExit`, `onCommitExchange?`, `morphLayoutId?`)
 
-    /* Animation Timing */
-    --ease-tactile: cubic-bezier(0.16, 1, 0.3, 1);
-}
+Workspace Shell & Views:
+- `Sidebar`, `MainCanvas`, `ProjectView`, `SecondaryViews`
+- `SkillsView`, `KnowledgeView`, `ConnectorsView`, `LibrariesView`
+- `MobileMenuGlyph`, `MobileTopBar`, `MobileProjectsHub`, `MobileContextHub`, `MobileMoreHub`
+- `AccountMenu` (supports optional `exploreLinks`), `SettingsDialog`, `SearchModal`, `AccountSettingsModal`
 
-/* Light Theme overrides */
-[data-theme="light"], .light-theme {
-    --background: #fcfcfc;
-    --primary: #0a0a0a;
-    --secondary: #737373;
-    --tertiary: #737373;
-    --border: rgba(10, 10, 10, 0.08);
-    --soodoh-accent: #0a0a0a;
-}
-```
+Brand & Icons:
+- `SoodohLogo`, `SoodohMark`, `SoodohColorBars`, `AppsGridIcon`, `ContextNodesIcon`, `TemporaryChatIcon`, `SendArrowIcon`, `GoogleCalendarIcon`, `CodeModelCubeIcon`, `PixelIcons`, `Ghost`
 
----
+Motion & Data Helpers:
+- `APPLE_SPRING`, `APPLE_SNAPPY_SPRING`, `APPLE_SHEET_EASE`, `POPOVER_TRANSITION`, `BACKDROP_TRANSITION`, `MODAL_TRANSITION`, `CHECK_POP_MOTION`, `EXPAND_MOTION`, `TAB_PANEL_MOTION`
+- `navigationHistory`: `ROOT_NAV_ENTRY`, `pushNavEntry`, `popNavEntry`, `replaceTopNavEntry`, `pruneDeletedNavEntries`, `getFallbackBackEntry`, `getNavEntryToRestore`, `getBackTargetLabel`
+- `voiceEngine`: `DEFAULT_VOICE_TUNER`, `detectVoiceActivity`, `tokenizeWords`, `mapCharIndexToWordIndex`, `stepSpring`
+- `workspaceData`: `INITIAL_THREADS`, `INITIAL_PROJECTS`, `INITIAL_APPS`, `INITIAL_SCHEDULED_TASKS`, `MODEL_OPTIONS`, `COMPOSER_TOOLS`, `SLASH_COMMANDS`, `WORK_SUGGESTIONS`, `EXTRA_WORK_SUGGESTIONS`, `createThreadWithMessage`, `appendMessageToThread`, `filterAndSortThreads`, `getMatchingSlashCommands`, `getInitials`
+- `utils`: `cn`, `useCopyToClipboard`
 
-## Component Reference for LLMs
+## CSS Utility Classes
 
-### 1. Agent and Chat Workspace
+- Buttons: `.tactile-btn`, `.tactile-btn-primary`, `.tactile-btn-ghost`, `.tactile-btn-soft`, `.tactile-btn-light`, `.tactile-btn-accent`, `.tactile-btn-danger`, `.tactile-btn-danger-soft`
+- Menus: `.soodoh-menu`, `.soodoh-menu-item`, `.soodoh-menu-divider`, `.soodoh-menu-separator`
+- Composer shadows: `.soodoh-composer-shadow`, `.soodoh-composer-shadow-focus`, `.soodoh-composer-shadow-listening`
+- Motion & chrome: `.apple-press`, `.apple-press-soft`, `.animate-soodoh-fade`, `.soodoh-scrollbar`, `.soodoh-segmented-active`, `.soodoh-send-disabled`, `.trace-accordion[data-open="true"]`, `.trace-shimmer`, `html.theme-transitioning`
 
-#### `Composer`
-Auto-expanding AI prompt textarea with slash command detection (`/`), token capacity meter, model badge, file attachment trigger, and stop generation button.
-```tsx
-import { useState } from "react";
-import { Composer } from "soodoh-ui";
+## Building New Backend-Specific Pages
 
-const [prompt, setPrompt] = useState("");
-const [isGenerating, setIsGenerating] = useState(false);
-
-<Composer
-    value={prompt}
-    onChange={setPrompt}
-    loading={isGenerating}
-    modelName="Soodoh Reasoning v2"
-    maxTokens={32000}
-    placeholder="Message agent or type '/' for commands..."
-    slashCommands={[
-        { id: "search", label: "/search", desc: "Search knowledge graph", icon: "search" },
-        { id: "code", label: "/bash", desc: "Execute sandboxed script", icon: "terminal" }
-    ]}
-    onSubmit={(text) => handleSend(text)}
-    onStop={() => abortController.abort()}
-    onModelClick={() => setOpenModelModal(true)}
-    onAttach={() => fileInputEl.current?.click()}
-/>
-```
-
-#### `ChainOfThought` and `ChainOfThoughtStep`
-Bare-canvas or accordion reasoning timeline connecting deliberation and tool execution steps along a hairline vertical rail. Active steps auto-expand and completed steps auto-collapse.
-```tsx
-import { ChainOfThought, ChainOfThoughtStep, IconSearch, Sources } from "soodoh-ui";
-
-<ChainOfThought bare>
-    <ChainOfThoughtStep
-        icon={<IconSearch size={13} />}
-        title='Searched the web for "reasoning benchmarks"'
-        subtitle="2 sources reviewed"
-        status="done"
-    >
-        <Sources
-            sources={[
-                { url: "https://arxiv.org", domain: "arxiv.org", title: "Latent Space Deliberation" }
-            ]}
-        />
-    </ChainOfThoughtStep>
-</ChainOfThought>
-```
-
-#### `ActionApproval`
-Human-in-the-loop (HITL) tool execution card with editable bash command, risk description, scope dropdown ("Allow once", "Allow for session", "Always allow"), and side-by-side Deny / Approve actions.
-```tsx
-import { ActionApproval } from "soodoh-ui";
-
-<ActionApproval
-    action={{
-        id: "act-42",
-        tool: "shell",
-        command: "npm run test:coverage -- --watch=false",
-        question: "Execute shell command in sandbox container?",
-        description: "High resource consumption in container."
-    }}
-    loading={approving}
-    onApprove={(result) => executeAction(result.modifiedCommand, result.scope)}
-    onDeny={() => cancelAction()}
-/>
-```
-
-#### `InteractiveQuestions`
-Human-in-the-loop multi-choice decision prompt supporting single choice, multiple choice checkboxes, and custom write-in text response.
-```tsx
-import { InteractiveQuestions } from "soodoh-ui";
-
-<InteractiveQuestions
-    data={{
-        id: "q-1",
-        question: "Select database migration strategy:",
-        description: "Zero-downtime blue/green schema migration recommended.",
-        category: "Infrastructure",
-        options: [
-            "Blue/Green Schema Swap (Zero downtime)",
-            "In-place Migration (Requires read-only lock)",
-            "Replicate and Cutover"
-        ]
-    }}
-    onSubmit={(res) => submitResponse(res.selectedOptions, res.customResponse)}
-    onSkip={() => skipQuestion()}
-/>
-```
-
-#### `CitationChip` and `Sources`
-Inline citation reference pill with Google Favicon resolution, number badge, domain label, and smooth top-layer floating popover card showing snippet preview and external link.
-```tsx
-import { CitationChip, Sources } from "soodoh-ui";
-
-<CitationChip
-    href="https://react.dev"
-    label="react.dev"
-    title="React Documentation"
-    snippet="The library for web and native user interfaces."
-    index={1}
-/>
-
-<Sources
-    sources={[
-        {
-            url: "https://vite.dev",
-            domain: "vite.dev",
-            title: "Vite | Next Generation Frontend Tooling"
-        }
-    ]}
-/>
-```
-
-#### `MemoryCard` and `MemoryInspector`
-Cognitive memory extraction card displaying learned entity attributes, status dropdown (Active, Staged, Archived), confidence score, proof count, and copy button.
-```tsx
-import { MemoryCard } from "soodoh-ui";
-
-<MemoryCard
-    memory={{
-        id: "mem-1",
-        entity: "User Preferences",
-        attribute: "preferred_editor",
-        value: "Neovim with Lua config",
-        layer: "Semantic",
-        confidence: 0.98,
-        status: "active",
-        evidenceCount: 4,
-        decay: "3h ago"
-    }}
-    allowStatusChange
-    onStatusChange={(newStatus) => updateMemoryStatus(newStatus)}
-/>
-```
-
-#### `ThinkingOrb` and `SoodohSparkle`
-Breathing, fluid AI deliberation nucleus and geometric vector sparkle for reasoning states.
-```tsx
-import { ThinkingOrb, SoodohSparkle } from "soodoh-ui";
-
-<ThinkingOrb thinking={isReasoning} label="Synthesizing literature..." />
-<SoodohSparkle size={16} animated={isReasoning} />
-```
-
-#### `ReasoningCircles`
-Tactile segmented effort selector for AI reasoning models.
-```tsx
-import { ReasoningCircles } from "soodoh-ui";
-
-<ReasoningCircles level={reasoningLevel} onChange={(lvl) => setReasoningLevel(lvl)} />
-// Levels: "off" | "low" | "medium" | "high" | "max"
-```
-
-#### `ContextCircle`
-Radial SVG context window budget meter with token count and compact button.
-```tsx
-import { ContextCircle } from "soodoh-ui";
-
-<ContextCircle
-    percentage={68}
-    estimatedTokens={11140}
-    maxTokens={16384}
-    onCompact={() => triggerCompaction()}
-/>
-```
-
-#### `TerminalBlock`
-Interactive streaming terminal window with process exit code badge, live indicator dot, elapsed time, copy, and stop button.
-```tsx
-import { TerminalBlock } from "soodoh-ui";
-
-<TerminalBlock
-    command="cargo build --release"
-    output="   Compiling engine v0.2.2\n   Finished release [optimized] target(s)"
-    isRunning={false}
-    exitCode={0}
-    durationMs={2410}
-/>
-```
-
-#### `CodeBlock`
-Syntax-highlighted code container with line numbers, filename tab, and copy icon button.
-```tsx
-import { CodeBlock } from "soodoh-ui";
-
-<CodeBlock
-    filename="main.ts"
-    language="typescript"
-    code="const double = (n: number): number => n * 2;"
-/>
-```
-
-#### `MessageBubble`
-Chat message bubble supporting user and assistant roles, Markdown formatting, code snippets, and action buttons (copy, regenerate).
-```tsx
-import { MessageBubble } from "soodoh-ui";
-
-<MessageBubble
-    message={{
-        id: "msg-1",
-        role: "assistant",
-        content: "I have reviewed your pull request. Everything passes."
-    }}
-/>
-```
-
----
-
-### 2. Core UI Primitives
-
-#### `Button`
-Tactile elevated button supporting primary, transparent, card, circle, and disabled variants.
-```tsx
-import { Button, IconX } from "soodoh-ui";
-
-<Button primary onClick={handleSave}>Save Changes</Button>
-<Button transparent circle onClick={handleClose}><IconX /></Button>
-<Button card onClick={handleSelect}>Card Variant</Button>
-```
-
-#### `Tooltip`
-Stable anchor-based floating tooltip with smooth entrance/exit animations, viewport collision auto-flipping, and mobile touch support.
-```tsx
-import { Tooltip, Button } from "soodoh-ui";
-
-<Tooltip content="Stable, zero-jitter sovereign tooltip">
-    <Button>Hover or tap me</Button>
-</Tooltip>
-```
-
-#### `Dropdown`
-Accessible select dropdown with keyboard navigation, squary and pill variants, and placeholder support.
-```tsx
-import { Dropdown } from "soodoh-ui";
-
-<Dropdown
-    value={selectedModel}
-    onChange={setSelectedModel}
-    options={[
-        { value: "soodoh-reasoning-2", label: "Soodoh Reasoning v2", hint: "Extended thinking" },
-        { value: "soodoh-fast-1", label: "Soodoh Fast v1", hint: "Fast multimodal" }
-    ]}
-/>
-```
-
-#### `Tabs`
-Tactile segmented control with high-contrast active state and horizontal momentum scroll.
-```tsx
-import { Tabs } from "soodoh-ui";
-
-<Tabs
-    selected={currentTab}
-    onChange={setCurrentTab}
-    items={[
-        { id: "preview", label: "Preview" },
-        { id: "code", label: "Code" },
-        { id: "logs", label: "Logs" }
-    ]}
-/>
-```
-
-#### `Dialog`
-Modal dialog with backdrop blur, keyboard trap, ESC dismiss, and top-layer management.
-```tsx
-import { Dialog } from "soodoh-ui";
-
-<Dialog open={showSettings} onClose={() => setShowSettings(false)} title="Model Preferences">
-    <p>Configure context window and temperature.</p>
-</Dialog>
-```
-
-#### `Icons`
-Soodoh UI exports 26 built-in vector icons (`Icon*`) matching the Sovereign 2px stroke aesthetic. For general icon needs, consumers can import `lucide-react` directly in their project:
-```tsx
-import { 
-    IconBrain, 
-    IconTerminal, 
-    IconCheck, 
-    IconArrowRight, 
-    IconSearch, 
-    IconZap 
-} from "soodoh-ui";
-
-<IconCheck size={16} />
-<IconArrowRight size={16} />
-```
-
----
-
-## Publishing and Updating
-
-When you update or customize components in `soodoh-ui`:
-
-1. **Test and Build**:
-   ```bash
-   npm run check   # verifies 0 TypeScript errors
-   npm run build   # builds demo showcase
-   npm run package # builds dist/ with types and styles
-   ```
-
-2. **Bump Version**:
-   ```bash
-   npm version patch  # 0.2.0 -> 0.2.2
-   ```
-
-3. **Publish to NPM**:
-   ```bash
-   npm publish --access public
-   ```
+When designing new pages/components for a host app (like `soodoh-local`) that has extra backend features:
+1. Match the exact surface hierarchy: page canvas `bg-[var(--bg-subtle)]`, cards `bg-[var(--bg-card)] border border-[var(--border-default)] rounded-2xl`, subtle headers `bg-[var(--bg-sidebar)]`.
+2. Reuse `TactileButton`, `DropdownMenu`, `ChatComposer`, `AssistantTrace`, `PixelIcons`, and `motionTokens` before creating custom primitives.
+3. Keep zero horizontal overflow from `375px` mobile through `1440px+` desktop.
+4. Keep full Light/Dark theme parity on every new surface, input, badge, and hover state.

@@ -1,6 +1,6 @@
 {
     "name": "soodoh-ui",
-    "version": "0.2.4",
+    "version": "0.3.0",
     "description": "Sovereign tactile UI component suite and design system for AI reasoning workspaces, research interfaces, and agent environments",
     "type": "module",
     "packageManager": "pnpm@11.5.0",
@@ -61,7 +61,8 @@
     },
     "dependencies": {
         "lucide-react": "^1.47.0",
-        "motion": "^15.0.2"
+        "motion": "^15.0.2",
+        "pixelarticons": "^2.4.2"
     },
     "peerDependencies": {
         "react": ">=18.0.0",

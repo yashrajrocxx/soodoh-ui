@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -11,8 +12,16 @@ import {
   Search,
   Store,
   X,
-} from 'lucide-react';
+} from '../../PixelIcons';
 import { GoogleCalendarIcon } from '../../SoodohIcons';
+import {
+  BACKDROP_TRANSITION,
+  CHECK_POP_MOTION,
+  MODAL_TRANSITION,
+  POPOVER_TRANSITION,
+} from '../../../data/motionTokens';
+import { TactileButton } from '../../ui/TactileButton';
+import { DropdownMenu, DropdownMenuItem } from '../../ui/DropdownMenu';
 
 export interface ConnectorItem {
   id: string;
@@ -333,11 +342,11 @@ export function ConnectorsView() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
+    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
       {/* Header Row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+          <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
             Connectors
           </h1>
           <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
@@ -346,49 +355,47 @@ export function ConnectorsView() {
         </div>
 
         <div className="relative shrink-0" ref={newMenuRef}>
-          <button
-            type="button"
+          <TactileButton
+            variant="primary"
+            size="sm"
             aria-haspopup="menu"
             aria-expanded={newMenuOpen}
+            data-popup-trigger=""
+            data-state={newMenuOpen ? 'open' : 'closed'}
             onClick={() => setNewMenuOpen((v) => !v)}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3 text-[13.5px] font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] cursor-pointer"
           >
-            <Plus className="size-4 stroke-[2]" />
+            <Plus className="size-4" />
             <span>New connector</span>
-          </button>
+          </TactileButton>
 
-          {newMenuOpen && (
-            <div
-              role="menu"
-              className="animate-soodoh-fade absolute left-0 sm:left-auto sm:right-0 top-10 z-40 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setActiveTab('all');
-                  setNewMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
+          <AnimatePresence>
+            {newMenuOpen && (
+              <DropdownMenu
+                key="connectors-new-menu"
+                transformOrigin="top right"
+                aria-label="New connector options"
+                className="absolute left-0 sm:left-auto sm:right-0 top-10 z-40 w-56 max-w-[calc(100vw-2rem)]"
               >
-                <Store className="size-4 text-[var(--text-muted)]" />
-                <span>Browse marketplace</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setCustomError('');
-                  setCustomModalOpen(true);
-                  setNewMenuOpen(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
-              >
-                <Plug className="size-4 text-[var(--text-muted)]" />
-                <span>Add custom connector</span>
-              </button>
-            </div>
-          )}
+                <DropdownMenuItem
+                  icon={<Store className="size-4" />}
+                  label="Browse marketplace"
+                  onClick={() => {
+                    setActiveTab('all');
+                    setNewMenuOpen(false);
+                  }}
+                />
+                <DropdownMenuItem
+                  icon={<Plug className="size-4" />}
+                  label="Add custom connector"
+                  onClick={() => {
+                    setCustomError('');
+                    setCustomModalOpen(true);
+                    setNewMenuOpen(false);
+                  }}
+                />
+              </DropdownMenu>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -423,19 +430,27 @@ export function ConnectorsView() {
               aria-haspopup="menu"
               aria-expanded={sortOpen}
               onClick={() => setSortOpen((v) => !v)}
-              className="inline-flex h-[38px] w-full sm:w-auto items-center justify-between sm:justify-start gap-2 rounded-md border border-[var(--border-default)]/70 bg-[var(--bg-input-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
+              className="apple-press-soft inline-flex h-[38px] w-full sm:w-auto items-center justify-between sm:justify-start gap-2 rounded-md border border-[var(--border-default)]/70 bg-[var(--bg-input-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
             >
               <span className="inline-flex items-center gap-2">
                 <ArrowUpDown className="size-3.5 text-[var(--text-muted)]" />
                 <span>Sort by</span>
               </span>
-              <ChevronDown className="size-3.5 text-[var(--text-muted)]" />
+              <ChevronDown
+                className={`size-3.5 text-[var(--text-muted)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                  sortOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
 
+            <AnimatePresence>
             {sortOpen && (
-              <div
+              <motion.div
+                key="connectors-sort-menu"
+                {...POPOVER_TRANSITION}
+                style={{ transformOrigin: 'top right' }}
                 role="menu"
-                className="animate-soodoh-fade absolute left-0 sm:left-auto sm:right-0 top-11 z-40 w-44 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
+                className="absolute left-0 sm:left-auto sm:right-0 top-11 z-40 w-44 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
               >
               {(
                 [
@@ -456,11 +471,16 @@ export function ConnectorsView() {
                   className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
                   <span>{label}</span>
-                  {sortBy === id && <Check className="size-3.5 text-[#fa500f]" />}
+                  {sortBy === id && (
+                    <motion.span {...CHECK_POP_MOTION} className="inline-flex">
+                      <Check className="size-3.5 text-[#fa500f]" />
+                    </motion.span>
+                  )}
                 </button>
               ))}
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
 
           <div className="relative flex-1 sm:flex-initial" ref={filterRef}>
@@ -469,7 +489,7 @@ export function ConnectorsView() {
               aria-haspopup="menu"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((v) => !v)}
-              className="inline-flex h-[38px] w-full sm:w-auto items-center justify-between sm:justify-start gap-2 rounded-md border border-[var(--border-default)]/70 bg-[var(--bg-input-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
+              className="apple-press-soft inline-flex h-[38px] w-full sm:w-auto items-center justify-between sm:justify-start gap-2 rounded-md border border-[var(--border-default)]/70 bg-[var(--bg-input-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
             >
               <span className="inline-flex items-center gap-2">
                 <Filter className="size-3.5 text-[var(--text-muted)]" />
@@ -480,13 +500,21 @@ export function ConnectorsView() {
                   </span>
                 )}
               </span>
-              <ChevronDown className="size-3.5 text-[var(--text-muted)]" />
+              <ChevronDown
+                className={`size-3.5 text-[var(--text-muted)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                  filterOpen ? 'rotate-180' : ''
+                }`}
+              />
             </button>
 
+            <AnimatePresence>
             {filterOpen && (
-              <div
+              <motion.div
+                key="connectors-filter-menu"
+                {...POPOVER_TRANSITION}
+                style={{ transformOrigin: 'top right' }}
                 role="menu"
-                className="animate-soodoh-fade absolute right-0 top-11 z-40 w-48 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
+                className="absolute right-0 top-11 z-40 w-48 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
               >
                 {(
                   [
@@ -508,11 +536,16 @@ export function ConnectorsView() {
                     className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                   >
                     <span>{label}</span>
-                    {statusFilter === id && <Check className="size-3.5 text-[#fa500f]" />}
+                    {statusFilter === id && (
+                      <motion.span {...CHECK_POP_MOTION} className="inline-flex">
+                        <Check className="size-3.5 text-[#fa500f]" />
+                      </motion.span>
+                    )}
                   </button>
                 ))}
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -521,7 +554,7 @@ export function ConnectorsView() {
       <div
         role="tablist"
         aria-label="Connector scope"
-        className="mt-5 flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0"
+        className="mt-5 flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {(
           [
@@ -597,17 +630,22 @@ export function ConnectorsView() {
       </div>
 
       {/* Connector Detail / Reconnect Modal */}
+      <AnimatePresence>
       {selectedConnector && (
-        <div
+        <motion.div
+          key="connector-detail-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setSelectedConnector(null)}
         >
-          <div
+          <motion.div
+            key="connector-detail-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label={selectedConnector.name}
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -643,39 +681,45 @@ export function ConnectorsView() {
 
             <div className="mt-5 flex items-center justify-end gap-2 border-t border-[var(--border-default)] pt-4">
               {selectedConnector.status === 'connected' ? (
-                <button
-                  type="button"
+                <TactileButton
+                  variant="soft"
+                  size="sm"
                   onClick={() => updateStatus(selectedConnector.id, 'available')}
-                  className="h-8.5 rounded-md bg-[var(--state-soft)] px-3.5 text-xs font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
                 >
                   Disconnect
-                </button>
+                </TactileButton>
               ) : (
-                <button
-                  type="button"
+                <TactileButton
+                  variant="primary"
+                  size="sm"
                   onClick={() => updateStatus(selectedConnector.id, 'connected')}
-                  className="h-8.5 rounded-md bg-[var(--state-primary)] px-4 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
                 >
                   {selectedConnector.status === 'needs_attention' ? 'Reconnect' : 'Connect'}
-                </button>
+                </TactileButton>
               )}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Add Custom Connector Modal */}
+      <AnimatePresence>
       {customModalOpen && (
-        <div
+        <motion.div
+          key="custom-connector-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setCustomModalOpen(false)}
         >
-          <div
+          <motion.div
+            key="custom-connector-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label="Add custom connector"
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--text-default)]">
@@ -756,24 +800,22 @@ export function ConnectorsView() {
               {customError && <p className="text-xs text-[#ef4444]">{customError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
+                <TactileButton
+                  variant="soft"
+                  size="sm"
                   onClick={() => setCustomModalOpen(false)}
-                  className="h-8.5 rounded-md px-3 text-xs font-medium text-[var(--text-subtle)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="h-8.5 rounded-md bg-[var(--state-primary)] px-4 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
-                >
+                </TactileButton>
+                <TactileButton type="submit" variant="primary" size="sm">
                   Add connector
-                </button>
+                </TactileButton>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

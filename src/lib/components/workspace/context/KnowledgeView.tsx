@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, MoreHorizontal, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, MoreHorizontal, RotateCcw, Trash2, X } from '../../PixelIcons';
+import {
+  BACKDROP_TRANSITION,
+  CHECK_POP_MOTION,
+  MODAL_TRANSITION,
+  POPOVER_TRANSITION,
+} from '../../../data/motionTokens';
+import { TactileButton } from '../../ui/TactileButton';
 
 interface KnowledgeViewProps {
   onRunPrompt: (prompt: string) => void;
@@ -63,7 +70,7 @@ function SharePointBrandIcon({ className = 'size-5' }: { className?: string }) {
 }
 
 export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
-  // Default to Slide 2 ("You're in control") to match the reference screenshot pixel-for-pixel
+  // Default to Slide 2 ("You're in control")
   const [activeSlide, setActiveSlide] = useState<number>(1);
   const [bannerVisible, setBannerVisible] = useState(true);
   const [knowledgeEnabled, setKnowledgeEnabled] = useState(true);
@@ -152,12 +159,12 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
   const currentSlide = slides[activeSlide];
 
   return (
-    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
+    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
       {/* Header Row */}
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+            <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
               Knowledge
             </h1>
             <span className="inline-flex h-[22px] items-center rounded-[5px] bg-[var(--bg-badge-blue)] px-2 text-[11.5px] font-medium text-[var(--text-badge-blue)]">
@@ -176,15 +183,19 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
-            className="flex size-8 items-center justify-center rounded-md bg-[var(--state-soft)] text-[var(--text-subtle)] transition-colors hover:bg-[var(--state-soft-hover)] hover:text-[var(--text-default)] cursor-pointer"
+            className="apple-press flex size-8 items-center justify-center rounded-md bg-[var(--state-soft)] text-[var(--text-subtle)] hover:bg-[var(--state-soft-hover)] hover:text-[var(--text-default)] cursor-pointer"
           >
             <MoreHorizontal className="size-4" />
           </button>
 
+          <AnimatePresence>
           {menuOpen && (
-            <div
+            <motion.div
+              key="knowledge-options-menu"
+              {...POPOVER_TRANSITION}
+              style={{ transformOrigin: 'top right' }}
               role="menu"
-              className="animate-soodoh-fade absolute right-0 top-10 z-40 w-56 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
+              className="absolute right-0 top-10 z-40 w-56 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
             >
               <button
                 type="button"
@@ -197,7 +208,11 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                 className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
               >
                 <span>Auto-save Knowledge</span>
-                {knowledgeEnabled && <Check className="size-3.5 text-[#fa500f]" />}
+                {knowledgeEnabled && (
+                  <motion.span {...CHECK_POP_MOTION} className="inline-flex">
+                    <Check className="size-3.5 text-[#fa500f]" />
+                  </motion.span>
+                )}
               </button>
               {!bannerVisible && (
                 <button
@@ -226,8 +241,9 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                 <Trash2 className="size-3.5 text-[var(--text-muted)]" />
                 <span>Review & clean up</span>
               </button>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -270,7 +286,7 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                     aria-selected={isActive}
                     aria-label={`Slide ${idx + 1}: ${slide.title}`}
                     onClick={() => setActiveSlide(idx)}
-                    className={`w-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                    className={`w-1.5 rounded-full transition-[width,height,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] cursor-pointer ${
                       isActive
                         ? 'h-4 bg-[#0b0d12]/80 dark:bg-[#050608] ring-1 ring-white/15'
                         : 'h-1.5 bg-[var(--text-muted)]/45 hover:bg-[var(--text-muted)]/75'
@@ -330,7 +346,7 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                     aria-selected={isActive}
                     aria-label={`Show slide ${idx + 1}: ${slide.title}`}
                     onClick={() => setActiveSlide(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                    className={`h-1.5 rounded-full transition-[width,height,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] cursor-pointer ${
                       isActive
                         ? 'w-5 bg-[#0b0d12]/80 dark:bg-[#050608] ring-1 ring-white/15'
                         : 'w-1.5 bg-[var(--text-muted)]/45 hover:bg-[var(--text-muted)]/75'
@@ -367,17 +383,18 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                   hands-on demo.
                 </p>
               </div>
-              <button
-                type="button"
+              <TactileButton
+                variant="primary"
+                size="sm"
                 onClick={() =>
                   onRunPrompt(
                     'Explain what Knowledge is, how it helps remember useful context, and walk me through a short hands-on demo.'
                   )
                 }
-                className="mt-4 inline-flex h-8 w-fit items-center justify-center rounded-md bg-[var(--state-primary)] px-3.5 text-[13px] font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] cursor-pointer"
+                className="mt-4 w-fit"
               >
                 Show me
-              </button>
+              </TactileButton>
             </div>
           </div>
 
@@ -404,34 +421,40 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                   quick questions.
                 </p>
               </div>
-              <button
-                type="button"
+              <TactileButton
+                variant="primary"
+                size="sm"
                 onClick={() =>
                   onRunPrompt(
                     'Set up my Knowledge base by asking me a few quick questions or pulling context from my connected work apps.'
                   )
                 }
-                className="mt-4 inline-flex h-8 w-fit items-center justify-center rounded-md bg-[var(--state-primary)] px-3.5 text-[13px] font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] cursor-pointer"
+                className="mt-4 w-fit"
               >
                 Start building
-              </button>
+              </TactileButton>
             </div>
           </div>
         </div>
       </section>
 
       {/* Learn More Dialog */}
+      <AnimatePresence>
       {learnMoreOpen && (
-        <div
+        <motion.div
+          key="knowledge-learn-more-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setLearnMoreOpen(false)}
         >
-          <div
+          <motion.div
+            key="knowledge-learn-more-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label="About Knowledge"
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--text-default)]">
@@ -441,7 +464,7 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
                 type="button"
                 aria-label="Close about Knowledge dialog"
                 onClick={() => setLearnMoreOpen(false)}
-                className="flex size-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--state-ghost-hover)] hover:text-[var(--text-default)] cursor-pointer"
+                className="apple-press flex size-7 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--state-ghost-hover)] hover:text-[var(--text-default)] cursor-pointer"
               >
                 <X className="size-4" />
               </button>
@@ -452,17 +475,18 @@ export function KnowledgeView({ onRunPrompt }: KnowledgeViewProps) {
               <li>• You can inspect, edit, or disable Knowledge at any time from the options menu.</li>
             </ul>
             <div className="mt-5 flex justify-end">
-              <button
-                type="button"
+              <TactileButton
+                variant="primary"
+                size="sm"
                 onClick={() => setLearnMoreOpen(false)}
-                className="h-8.5 rounded-md bg-[var(--state-primary)] px-4 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
               >
                 Got it
-              </button>
+              </TactileButton>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

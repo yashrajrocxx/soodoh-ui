@@ -1,35 +1,24 @@
 # Soodoh UI
 
-Sovereign, tactile UI component suite and design system for AI reasoning workspaces, research interfaces, and agent environments built with React 19 / 18 and TypeScript.
+Tactile React UI component library and design system for AI workspaces, streaming agentic reasoning, live voice mode, and mobile-first research interfaces.
 
-Soodoh UI is engineered around a calibrated 5-token monochrome foundation, high-contrast typography, tactile physics-inspired micro-interactions, pure CSS custom properties, and specialized components for agentic workflows.
-
-Lightweight and sovereign: Pure React, zero heavy abstraction layers (no Radix, no Tailwind, no shadcn, no Emotion). Only clean components, pure CSS, and essential icons.
-
----
-
-## Features
-
-- Built for React 19 and 18: Idiomatic React components with strict TypeScript types, zero synthetic event overhead, and standard props interfaces.
-- Sovereign 5-Token Monochrome Foundation: Strict neutral palette spanning White (#fcfcfc), Alabaster Grey (#eaeaea), Dust Grey (#d4d4d4), Dim Grey (#737373), and Onyx (#0a0a0a).
-- Soodoh Deliberation Architecture: Bare-canvas reasoning timelines, auto-expanding active steps, auto-collapsing completed steps, and continuous connector rails.
-- AI Agent and Research Suite: Auto-growing prompt composer with slash commands, interactive multi-choice decision prompts, elevated shell action approval cards, citation source pills with favicon resolution, and 9-layer cognitive memory cards.
-- Integrated Syntax and Terminal: Code blocks with zero-dependency syntax highlighting and terminal components with bash syntax tokens.
-- Tactile and Accessible: Physics-based active press feedback (scale 0.97 on action buttons), GPU-accelerated CSS Grid height animations (0fr to 1fr), keyboard navigation, focus indicators, and full ARIA support.
+- **React 18 / 19 + TypeScript** (`strict: true`)
+- **Semantic Light & Dark themes** powered by CSS custom properties
+- **Tailwind CSS v4** source stylesheet (`soodoh-ui/tokens.css`) + standalone compiled CSS (`soodoh-ui/styles.css`)
+- **Pixel-grid iconography** via `pixelarticons/react` + custom `SoodohMark` / `Ghost` glyphs
+- **Motion choreography** via `motion/react` with critically damped springs and `prefers-reduced-motion` support
 
 ---
 
-## Installation
+## Install
 
-```sh
+```bash
 npm install soodoh-ui
 ```
 
-### Peer Dependencies
+Ensure peer dependencies are installed:
 
-Ensure your project has React 18 or 19 installed:
-
-```sh
+```bash
 npm install react react-dom
 ```
 
@@ -37,207 +26,145 @@ npm install react react-dom
 
 ## Quickstart
 
-Import the stylesheet once at your application root (for example `main.tsx`, `App.tsx`, `index.tsx`, or `layout.tsx`):
+Import the stylesheet once at your application root:
 
 ```tsx
+// Standalone compiled stylesheet (works in any React / Vite / Next.js app)
 import "soodoh-ui/styles.css";
+
+// Or uncompiled tokens + Tailwind v4 source stylesheet:
+// import "soodoh-ui/tokens.css";
 ```
 
-Then import and use components directly:
+Wrap your root app in `<MotionConfig reducedMotion="user">` and compose components directly:
 
 ```tsx
 import React, { useState } from "react";
+import { MotionConfig } from "motion/react";
+import "soodoh-ui/styles.css";
 import {
-    Composer,
-    ChainOfThought,
-    ChainOfThoughtStep,
-    ActionApproval,
-    Sources,
-    TerminalBlock,
-    Button,
-    Badge,
-    IconTerminal,
-    IconSearch,
+  SoodohLogo,
+  TactileButton,
+  ChatComposer,
+  AssistantTrace,
+  type ModelId,
 } from "soodoh-ui";
 
-export function AgentWorkspace() {
-    const [prompt, setPrompt] = useState("");
-    const [loading, setLoading] = useState(false);
+export function Workspace() {
+  const [prompt, setPrompt] = useState("");
+  const [model, setModel] = useState<ModelId>("fast");
+  const [tools, setTools] = useState<string[]>(["web"]);
 
-    return (
-        <div style={{ maxWidth: 840, margin: "0 auto", padding: 24 }}>
-            {/* Prompt Composer with slash commands and model selector */}
-            <Composer
-                value={prompt}
-                onChange={setPrompt}
-                loading={loading}
-                placeholder="Ask anything or type '/' for commands..."
-                onSubmit={() => {
-                    setLoading(true);
-                    setTimeout(() => setLoading(false), 2000);
-                }}
-            />
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh bg-[var(--bg-subtle)] text-[var(--text-default)] p-6">
+        <header className="mb-8 flex items-center justify-between">
+          <SoodohLogo size="md" />
+          <TactileButton variant="primary" size="sm">
+            New Chat
+          </TactileButton>
+        </header>
 
-            {/* Bare-Canvas Reasoning and Deliberation Timeline */}
-            <ChainOfThought bare>
-                <ChainOfThoughtStep
-                    title="Synthesizing arXiv literature on reasoning models"
-                    subtitle="14 papers indexed"
-                    status="done"
-                >
-                    Extracted relevant papers on latent-space planning and reflection loops.
-                </ChainOfThoughtStep>
+        <main className="mx-auto max-w-[720px] space-y-6">
+          <ChatComposer
+            value={prompt}
+            onChange={setPrompt}
+            onSubmit={(text) => {
+              console.log("Submitted:", text);
+              setPrompt("");
+            }}
+            model={model}
+            onModelChange={setModel}
+            enabledTools={tools}
+            onToggleTool={(id) =>
+              setTools((prev) =>
+                prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+              )
+            }
+          />
 
-                <ChainOfThoughtStep
-                    icon={<IconSearch size={13} />}
-                    title='Searched the web for "arXiv reasoning models 2026"'
-                    subtitle="2 sources reviewed"
-                    status="done"
-                >
-                    <Sources
-                        sources={[
-                            { url: "https://arxiv.org", domain: "arxiv.org", title: "Latent Space Reflection in Modern LLMs" },
-                            { url: "https://huggingface.co", domain: "huggingface.co", title: "Tree Search Optimization Weights" },
-                        ]}
-                    />
-                </ChainOfThoughtStep>
-
-                <ChainOfThoughtStep
-                    icon={<IconTerminal size={13} />}
-                    title="Executed bash: npm run check"
-                    subtitle="exit code 0"
-                    status="done"
-                >
-                    <TerminalBlock
-                        command="npm run check"
-                        output={"npm run check\ntsc --noEmit (0 errors)\nbuilt in 420ms"}
-                    />
-                </ChainOfThoughtStep>
-            </ChainOfThought>
-
-            {/* Human in the Loop Action Approval */}
-            <ActionApproval
-                question="Execute shell test command in sandboxed container?"
-                description="High CPU and container memory allocation during benchmark."
-                command="npm run test:coverage -- --watch=false"
-                onApprove={(res) => console.log("Approved action:", res)}
-                onDeny={() => console.log("Denied action")}
-            />
-        </div>
-    );
+          <AssistantTrace
+            defaultOpen
+            trace={{
+              summary: "Thought for 2s · Searched 2 sources",
+              steps: [
+                {
+                  id: "s1",
+                  type: "thought",
+                  label: "Planned workspace lookup",
+                  durationSec: 2,
+                  detail: "Checked local context and selected relevant sources.",
+                },
+              ],
+            }}
+          />
+        </main>
+      </div>
+    </MotionConfig>
+  );
 }
 ```
 
 ---
 
-## Component Catalog
+## Component Exports
 
-### AI Reasoning and Agent Systems
-
-- Composer: Auto-growing AI textarea with slash commands (/), model selector, file attachment trigger, token capacity meter, and stop generation controls.
-- ChainOfThought: Bare-canvas or accordion reasoning container. Connects all deliberation and tool steps along a sovereign hairline vertical rail.
-- ChainOfThoughtStep: Individual deliberation step with auto-expansion when active, auto-collapse on completion, custom node icons, and zero-jank GPU-accelerated CSS Grid transitions.
-- ActivityTimeline: Collapsible multi-phase deliberation timeline with thought blocks and tool execution items.
-- Sources, Source, and CitationChip: Citation pills with automatic favicon resolution, domain attribution, and interactive floating previews.
-- TerminalBlock: Shell terminal display with syntax-highlighted commands, copy button, stdin input, and formatted stdout.
-- CodeBlock: Zero-dependency syntax-styled code presentation with line numbers, one-click copy, and language tags.
-- ActionApproval: Elevated command approval card with scope dropdown (Allow once, Session, Always), inline command editing, and approve / deny controls.
-- InteractiveQuestions: Multi-choice decision prompts with write-in field for human-in-the-loop agent steering.
-- MemoryCard and MemoryInspector: 9-layer cognitive memory cards with confidence gauges, proof counters,status dropdowns, and graph node inspector.
-- MessageBubble: Streamlined chat message bubble with role attribution, inline markdown formatting, actions, and source attachments.
-- ChatHeader: Top bar for agent sessions with editable session title, SoodohSparkle indicator, and action buttons.
-- PromptSuggestions and PromptSuggestion: Quick-start prompt cards and pill triggers with SoodohSparkle icons.
-- ModelSelector: Compact tier selector pill for switching model tiers.
-- ReasoningCircles: Segmented effort selector for reasoning depth levels (off, low, medium, high, max).
-- ContextCircle: Visual token context window usage gauge with percentage readout.
-- ThinkingOrb: Tactile ambient AI activity indicator with smooth breathing pulse states.
-- SoodohSparkle: Animated geometric vector sparkle icon for AI reasoning states.
-
-### Base UI Primitives
-
-- Actions and Form Controls: Button, Input, SearchBar, Dropdown, Checkbox, Toggle, Tabs, Link, CardLink, ScrollButton, CopyIcon.
-- Feedback and Overlays: Spinner, Skeleton, Tooltip, Dialog, SearchDialog, TextEffect.
-- Data and Layout: Table, Badge, Text, UserAvatar.
-- Brand Assets: SoodohLogo, SoodohTextRaw.
-- Vector Icons: Crisp 2px-stroke Lucide-based icons (IconArrowRight, IconArrowLeft, IconArrowUp, IconArrowDown, IconCheck, IconCopy, IconSearch, IconBrain, IconTerminal, IconZap, IconChevronDown, IconChevronRight, IconClock, IconCornerDownLeft, IconDownload, IconExternalLink, IconInfo, IconMessageSquare, IconPaperclip, IconPlus, IconRotateCcw, IconShield, IconSliders, IconSparkles, IconSquare, IconX).
+| Category | Exports |
+| :--- | :--- |
+| **Controls & Menus** | `TactileButton`, `getTactileButtonClassName`, `DropdownMenu`, `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuDivider`, `DropdownMenuSubHeader`, `DropdownMenuLink` |
+| **Chat, Agent & Voice** | `ChatComposer`, `AssistantTrace`, `VoiceBlobCanvas`, `NATIVE_MORPH_SPRING`, `FullVoiceMode` |
+| **Workspace Shell & Views** | `Sidebar`, `MainCanvas`, `ProjectView`, `SecondaryViews`, `SkillsView`, `KnowledgeView`, `ConnectorsView`, `LibrariesView` |
+| **Mobile Shell** | `MobileMenuGlyph`, `MobileTopBar`, `MobileProjectsHub`, `MobileContextHub`, `MobileMoreHub` |
+| **Dialogs & Menus** | `AccountMenu`, `SettingsDialog`, `SearchModal`, `AccountSettingsModal`, `getInitials` |
+| **Brand & Icons** | `SoodohLogo`, `SoodohMark`, `SoodohColorBars`, `AppsGridIcon`, `ContextNodesIcon`, `TemporaryChatIcon`, `SendArrowIcon`, `GoogleCalendarIcon`, `CodeModelCubeIcon`, `PixelIcons`, `Ghost` |
+| **Data, Motion & Voice Helpers** | `workspaceData`, `motionTokens` (`APPLE_SPRING`, `APPLE_SNAPPY_SPRING`, `APPLE_SHEET_EASE`, `POPOVER_TRANSITION`, `CHECK_POP_MOTION`, `TAB_PANEL_MOTION`, `EXPAND_MOTION`, `MODAL_TRANSITION`, `BACKDROP_TRANSITION`), `navigationHistory`, `voiceEngine`, `boxyVoiceSprite` |
+| **Utilities** | `cn`, `useCopyToClipboard` |
 
 ---
 
-## Sovereign Monochrome 5-Token Palette
+## Light & Dark Theme
 
-Soodoh UI utilizes a calibrated 5-token neutral foundation across both Dark and Light modes:
+Toggle themes by updating `document.documentElement`:
 
-| Token Name | Hex Code | RGB | Dark Mode Role | Light Mode Role |
-| :--- | :--- | :--- | :--- | :--- |
-| White | #fcfcfc | rgb(252, 252, 252) | Primary text, button backgrounds, elevated overlays | Base canvas background, cards, button text |
-| Alabaster Grey | #eaeaea | rgb(234, 234, 234) | Subtle highlights, elevated cards | Hover states, elevated cards, gradient ends |
-| Dust Grey | #d4d4d4 | rgb(212, 212, 212) | Secondary text, active states | Active states, hover borders, secondary badges |
-| Dim Grey | #737373 | rgb(115, 115, 115) | Tertiary text, metadata, captions | Secondary text, captions, inactive icons |
-| Onyx | #0a0a0a | rgb(10, 10, 10) | Base canvas background, primary button text | Primary text, brand titles, primary button backgrounds |
-
-### CSS Variables Reference
-
-```css
-:root {
-    /* 5-Token Palette */
-    --soodoh-white: #fcfcfc;
-    --soodoh-alabaster: #eaeaea;
-    --soodoh-dust: #d4d4d4;
-    --soodoh-dim: #737373;
-    --soodoh-onyx: #0a0a0a;
-
-    /* Semantic Aliases */
-    --background: var(--bg-surface);
-    --primary: var(--soodoh-white);
-    --secondary: var(--soodoh-dust);
-    --tertiary: var(--soodoh-dim);
-    --border: rgba(252, 252, 252, 0.08);
-    --border-hover: rgba(252, 252, 252, 0.16);
-
-    /* Tactile Physics */
-    --ease-tactile: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Light Mode */
-[data-theme="light"] {
-    --background: #fcfcfc;
-    --primary: #0a0a0a;
-    --secondary: #737373;
-    --border: rgba(10, 10, 10, 0.08);
-    --border-hover: rgba(10, 10, 10, 0.16);
+```ts
+export function applyTheme(isDark: boolean) {
+  const root = document.documentElement;
+  root.classList.add("theme-transitioning");
+  root.classList.toggle("dark", isDark);
+  root.classList.toggle("light", !isDark);
+  root.style.colorScheme = isDark ? "dark" : "light";
+  window.setTimeout(() => root.classList.remove("theme-transitioning"), 140);
 }
 ```
 
----
-
-## Development
-
-```sh
-# Install dependencies
-npm install
-
-# Start interactive showcase development server
-npm run dev
-
-# Run TypeScript type check
-npm run check
-
-# Package library for production
-npm run package
-
-# Build showcase app demo
-npm run build
-```
+Key semantic CSS variables:
+- Surfaces: `--bg-sidebar`, `--bg-sidebar-subtle`, `--bg-subtle`, `--bg-default`, `--bg-card`, `--bg-menu`, `--bg-input`, `--bg-input-soft`, `--bg-user-bubble`
+- Borders: `--border-default`, `--border-darker`, `--basic-gray-alpha-4`, `--basic-gray-alpha-8`
+- Text: `--text-default`, `--text-inverted`, `--text-subtle`, `--text-muted`, `--text-hint`
+- Accent & states: `--brand-500` (`#fa500f`), `--switch-on`, `--state-ghost-hover`, `--state-soft`, `--state-primary`
 
 ---
 
 ## Documentation
 
-Comprehensive component props, variants, and API examples are available in [docs/api.md](docs/api.md).
-For LLM prompts and context ingestion, see [llms.txt](llms.txt).
+- [DESIGN.md](DESIGN.md) — complete visual, token, typography, spacing, and motion specification
+- [docs/api.md](docs/api.md) — component API & usage reference
+- [llms.txt](llms.txt) — concise AI coding agent context and rules
+
+---
+
+## Development
+
+```bash
+npm install
+npm run dev      # Start interactive demo & docs server
+npm run check    # TypeScript type check (tsc --noEmit)
+npm run build    # Build demo app to demo-dist/
+npm run package  # Build npm package to dist/ (ESM, CJS, .d.ts, styles.css, tokens.css)
+```
 
 ---
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+GPL-3.0-only. See [LICENSE](LICENSE).

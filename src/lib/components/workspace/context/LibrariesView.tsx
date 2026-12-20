@@ -1,5 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { Book, FileText, Globe, Play, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Book, FileText, Globe, Play, Plus, Search, Trash2, Upload, X } from '../../PixelIcons';
+import { BACKDROP_TRANSITION, MODAL_TRANSITION } from '../../../data/motionTokens';
+import { TactileButton } from '../../ui/TactileButton';
 
 export interface LibraryEntry {
   id: string;
@@ -31,7 +34,7 @@ interface LibrariesViewProps {
 
 export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
   const [libraries, setLibraries] = useState<LibraryEntry[]>(INITIAL_LIBRARIES);
-  // Default to "All" active tab matching the reference screenshot
+  // Default to "All" active tab
   const [activeTab, setActiveTab] = useState<LibraryTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -46,8 +49,23 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
 
   const [selectedLibraryId, setSelectedLibraryId] = useState<string | null>(null);
   const [newFileDraft, setNewFileDraft] = useState('');
+  const [fileError, setFileError] = useState('');
 
   const selectedLibrary = libraries.find((l) => l.id === selectedLibraryId) ?? null;
+
+  useEffect(() => {
+    if (!newLibOpen && !indexSiteOpen && !selectedLibraryId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setNewLibOpen(false);
+        setIndexSiteOpen(false);
+        setSelectedLibraryId(null);
+        setFileError('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [newLibOpen, indexSiteOpen, selectedLibraryId]);
 
   const filteredLibraries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -120,8 +138,13 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
 
   const handleAddFile = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedLibrary || !newFileDraft.trim()) return;
+    if (!selectedLibrary) return;
     const filename = newFileDraft.trim();
+    if (!filename) {
+      setFileError('Please enter a file name to add.');
+      return;
+    }
+    setFileError('');
     setLibraries((prev) =>
       prev.map((lib) =>
         lib.id === selectedLibrary.id
@@ -147,11 +170,11 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
+    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
       {/* Header Row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+          <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
             Libraries
           </h1>
           <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
@@ -160,27 +183,27 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
+          <TactileButton
+            variant="soft"
+            size="sm"
             onClick={() => {
               setSiteError('');
               setIndexSiteOpen(true);
             }}
-            className="inline-flex h-8.5 items-center justify-center rounded-md bg-[var(--state-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] transition-colors hover:bg-[var(--state-soft-hover)] cursor-pointer"
           >
             Index website
-          </button>
-          <button
-            type="button"
+          </TactileButton>
+          <TactileButton
+            variant="primary"
+            size="sm"
             onClick={() => {
               setLibError('');
               setNewLibOpen(true);
             }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3 text-[13.5px] font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] cursor-pointer"
           >
             <Plus className="size-4 stroke-[2]" />
             <span>New library</span>
-          </button>
+          </TactileButton>
         </div>
       </div>
 
@@ -188,7 +211,7 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
       <div
         role="tablist"
         aria-label="Library filters"
-        className="mt-5 flex flex-nowrap items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0"
+        className="mt-5 flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {(
           [
@@ -343,17 +366,22 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
       </div>
 
       {/* New Library Modal */}
+      <AnimatePresence>
       {newLibOpen && (
-        <div
+        <motion.div
+          key="new-lib-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setNewLibOpen(false)}
         >
-          <div
+          <motion.div
+            key="new-lib-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label="New library"
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--text-default)]">New library</h2>
@@ -417,37 +445,40 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
               {libError && <p className="text-xs text-[#ef4444]">{libError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
+                <TactileButton
+                  variant="soft"
+                  size="sm"
                   onClick={() => setNewLibOpen(false)}
-                  className="h-8.5 rounded-md px-3 text-xs font-medium text-[var(--text-subtle)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="h-8.5 rounded-md bg-[var(--state-primary)] px-4 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
-                >
+                </TactileButton>
+                <TactileButton type="submit" variant="primary" size="sm">
                   Create library
-                </button>
+                </TactileButton>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Index Website Modal */}
+      <AnimatePresence>
       {indexSiteOpen && (
-        <div
+        <motion.div
+          key="index-site-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setIndexSiteOpen(false)}
         >
-          <div
+          <motion.div
+            key="index-site-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label="Index website"
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--text-default)]">Index website</h2>
@@ -489,37 +520,40 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
               {siteError && <p className="text-xs text-[#ef4444]">{siteError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
+                <TactileButton
+                  variant="soft"
+                  size="sm"
                   onClick={() => setIndexSiteOpen(false)}
-                  className="h-8.5 rounded-md px-3 text-xs font-medium text-[var(--text-subtle)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="h-8.5 rounded-md bg-[var(--state-primary)] px-4 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
-                >
+                </TactileButton>
+                <TactileButton type="submit" variant="primary" size="sm">
                   Start indexing
-                </button>
+                </TactileButton>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Selected Library Drawer / Modal */}
+      <AnimatePresence>
       {selectedLibrary && (
-        <div
+        <motion.div
+          key="selected-lib-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setSelectedLibraryId(null)}
         >
-          <div
+          <motion.div
+            key="selected-lib-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label={selectedLibrary.name}
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-lg max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -549,11 +583,18 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
               </button>
             </div>
 
-            <form onSubmit={handleAddFile} className="mt-4 flex flex-col sm:flex-row sm:items-center gap-2">
+            <form
+              noValidate
+              onSubmit={handleAddFile}
+              className="mt-4 flex flex-col sm:flex-row sm:items-center gap-2"
+            >
               <input
                 type="text"
                 value={newFileDraft}
-                onChange={(e) => setNewFileDraft(e.target.value)}
+                onChange={(e) => {
+                  setNewFileDraft(e.target.value);
+                  setFileError('');
+                }}
                 placeholder="Add file name (e.g., Q2-Roadmap.pdf)"
                 aria-label="Add file to library"
                 className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-default)] placeholder:text-[var(--text-hint)] focus:outline-none focus:border-[#fa500f]"
@@ -566,6 +607,11 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
                 <span>Add file</span>
               </button>
             </form>
+            {fileError && (
+              <p role="alert" className="mt-1.5 text-xs text-[#dc2626] dark:text-[#f87171]">
+                {fileError}
+              </p>
+            )}
 
             <div className="mt-4 max-h-48 overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-default)] p-2">
               {selectedLibrary.files.length === 0 ? (
@@ -598,21 +644,22 @@ export function LibrariesView({ onRunPrompt }: LibrariesViewProps) {
             </div>
 
             <div className="mt-5 flex justify-end gap-2 border-t border-[var(--border-default)] pt-4">
-              <button
-                type="button"
+              <TactileButton
+                variant="primary"
+                size="sm"
                 onClick={() => {
                   onRunPrompt(`Search my "${selectedLibrary.name}" library and summarize the key takeaways.`);
                   setSelectedLibraryId(null);
                 }}
-                className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3.5 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
               >
                 <Play className="size-3.5" />
                 <span>Use in chat</span>
-              </button>
+              </TactileButton>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

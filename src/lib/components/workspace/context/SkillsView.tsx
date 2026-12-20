@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDown,
   Check,
@@ -9,10 +10,18 @@ import {
   Play,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
-} from 'lucide-react';
+} from '../../PixelIcons';
+import {
+  APPLE_SNAPPY_SPRING,
+  BACKDROP_TRANSITION,
+  CHECK_POP_MOTION,
+  MODAL_TRANSITION,
+  POPOVER_TRANSITION,
+} from '../../../data/motionTokens';
+import { TactileButton } from '../../ui/TactileButton';
+import { DropdownMenu, DropdownMenuItem } from '../../ui/DropdownMenu';
 
 export interface SkillItem {
   id: string;
@@ -403,11 +412,15 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
               <MoreHorizontal className="size-4" />
             </button>
 
+            <AnimatePresence>
             {isMenuOpen && (
-              <div
+              <motion.div
+                key={`skill-row-menu-${skill.id}`}
+                {...POPOVER_TRANSITION}
+                style={{ transformOrigin: 'top right' }}
                 role="menu"
                 onMouseDown={(e) => e.stopPropagation()}
-                className="animate-soodoh-fade absolute right-0 top-8 z-40 w-40 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] p-1 shadow-lg"
+                className="absolute right-0 top-8 z-40 w-40 rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] p-1 shadow-lg"
               >
                 <button
                   type="button"
@@ -430,7 +443,7 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
                   }}
                   className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
-                  <Sparkles className="size-3.5 text-[var(--text-muted)]" />
+                  <FlaskConical className="size-3.5 text-[var(--text-muted)]" />
                   <span>View details</span>
                 </button>
                 {skill.source === 'user' && (
@@ -447,8 +460,9 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
                     <span>Delete</span>
                   </button>
                 )}
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
 
           <button
@@ -458,14 +472,16 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
             aria-label={`Toggle ${skill.name}`}
             onClick={() => toggleSkill(skill.id)}
             className={`relative inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fa500f]/40 ${
-              skill.enabled ? 'bg-[var(--switch-on)]' : 'bg-[var(--state-soft-hover)]'
+              skill.enabled ? 'bg-[var(--switch-on)] justify-end' : 'bg-[var(--state-soft-hover)] justify-start'
             }`}
           >
-            <span
-              className={`block size-[14px] rounded-full transition-transform duration-150 ${
+            <motion.span
+              layout
+              transition={APPLE_SNAPPY_SPRING}
+              className={`block size-[14px] rounded-full ${
                 skill.enabled
-                  ? 'translate-x-[14px] bg-[var(--switch-knob-on)]'
-                  : 'translate-x-0 bg-[var(--text-muted)] dark:bg-[#8e8e93]'
+                  ? 'bg-[var(--switch-knob-on)]'
+                  : 'bg-[var(--text-muted)] dark:bg-[#8e8e93]'
               }`}
             />
           </button>
@@ -475,11 +491,11 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
+    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
       {/* Header Row */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+          <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
             Skills
           </h1>
           <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
@@ -496,54 +512,52 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
             className="hidden"
           />
           <div className="relative" ref={importRef}>
-            <button
-              type="button"
+            <TactileButton
+              variant="soft"
+              size="sm"
               aria-haspopup="menu"
               aria-expanded={importOpen}
+              data-popup-trigger=""
+              data-state={importOpen ? 'open' : 'closed'}
               onClick={() => setImportOpen((v) => !v)}
-              className="inline-flex h-8.5 items-center justify-center rounded-md bg-[var(--state-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] transition-colors hover:bg-[var(--state-soft-hover)] cursor-pointer"
             >
               Import
-            </button>
+            </TactileButton>
 
-            {importOpen && (
-              <div
-                role="menu"
-                className="animate-soodoh-fade absolute left-0 sm:left-auto sm:right-0 top-10 z-40 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
+            <AnimatePresence>
+              {importOpen && (
+                <DropdownMenu
+                  key="skills-import-menu"
+                  transformOrigin="top right"
+                  aria-label="Import skill options"
+                  className="absolute left-0 sm:left-auto sm:right-0 top-10 z-40 w-56 max-w-[calc(100vw-2rem)]"
                 >
-                  <FileUp className="size-4 text-[var(--text-muted)]" />
-                  <span>Import from file (.md)</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={handleImportTemplate}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
-                >
-                  <Sparkles className="size-4 text-[var(--text-muted)]" />
-                  <span>Import starter template</span>
-                </button>
-              </div>
-            )}
+                  <DropdownMenuItem
+                    icon={<FileUp className="size-4" />}
+                    label="Import from file (.md)"
+                    onClick={() => fileInputRef.current?.click()}
+                  />
+                  <DropdownMenuItem
+                    icon={<FlaskConical className="size-4" />}
+                    label="Import starter template"
+                    onClick={handleImportTemplate}
+                  />
+                </DropdownMenu>
+              )}
+            </AnimatePresence>
           </div>
 
-          <button
-            type="button"
+          <TactileButton
+            variant="primary"
+            size="sm"
             onClick={() => {
               setFormError('');
               setCreateOpen(true);
             }}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3 text-[13.5px] font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] cursor-pointer"
           >
             <Plus className="size-4 stroke-[2]" />
             <span>New skill</span>
-          </button>
+          </TactileButton>
         </div>
       </div>
 
@@ -608,16 +622,24 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
             aria-expanded={scopeOpen}
             aria-label="Filter skills"
             onClick={() => setScopeOpen((v) => !v)}
-            className="flex h-[38px] min-w-[92px] items-center justify-between gap-2 rounded-md border border-[var(--border-default)]/70 bg-[var(--bg-input-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] transition-colors hover:bg-[var(--state-soft-hover)] cursor-pointer"
+            className="apple-press-soft flex h-[38px] min-w-[88px] max-w-[136px] sm:max-w-none items-center justify-between gap-2 rounded-md border border-[var(--border-default)]/70 bg-[var(--bg-input-soft)] px-3 text-[13.5px] font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
           >
-            <span>{SCOPE_LABELS[scopeFilter]}</span>
-            <ChevronDown className="size-3.5 text-[var(--text-muted)]" />
+            <span className="truncate">{SCOPE_LABELS[scopeFilter]}</span>
+            <ChevronDown
+              className={`size-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                scopeOpen ? 'rotate-180' : ''
+              }`}
+            />
           </button>
 
+          <AnimatePresence>
           {scopeOpen && (
-            <div
+            <motion.div
+              key="skills-scope-menu"
+              {...POPOVER_TRANSITION}
+              style={{ transformOrigin: 'top right' }}
               role="menu"
-              className="animate-soodoh-fade absolute right-0 top-11 z-40 w-48 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
+              className="absolute right-0 top-11 z-40 w-48 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
             >
               {(Object.keys(SCOPE_LABELS) as ScopeFilter[]).map((key) => (
                 <button
@@ -632,11 +654,16 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
                   className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[13px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
                   <span>{SCOPE_LABELS[key]}</span>
-                  {scopeFilter === key && <Check className="size-3.5 text-[#fa500f]" />}
+                  {scopeFilter === key && (
+                    <motion.span {...CHECK_POP_MOTION} className="inline-flex">
+                      <Check className="size-3.5 text-[#fa500f]" />
+                    </motion.span>
+                  )}
                 </button>
               ))}
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
 
@@ -704,17 +731,22 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
       </div>
 
       {/* Create New Skill Modal */}
+      <AnimatePresence>
       {createOpen && (
-        <div
+        <motion.div
+          key="create-skill-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setCreateOpen(false)}
         >
-          <div
+          <motion.div
+            key="create-skill-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label="New skill"
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-lg max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[var(--text-default)]">New skill</h2>
@@ -793,37 +825,40 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
               {formError && <p className="text-xs text-[#ef4444]">{formError}</p>}
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
+                <TactileButton
+                  variant="soft"
+                  size="sm"
                   onClick={() => setCreateOpen(false)}
-                  className="h-8.5 rounded-md px-3 text-xs font-medium text-[var(--text-subtle)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
                 >
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="h-8.5 rounded-md bg-[var(--state-primary)] px-4 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
-                >
+                </TactileButton>
+                <TactileButton type="submit" variant="primary" size="sm">
                   Create skill
-                </button>
+                </TactileButton>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Skill Detail Modal */}
+      <AnimatePresence>
       {selectedSkill && (
-        <div
+        <motion.div
+          key="skill-detail-backdrop"
+          {...BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
           onClick={() => setSelectedSkill(null)}
         >
-          <div
+          <motion.div
+            key="skill-detail-panel"
+            {...MODAL_TRANSITION}
             role="dialog"
             aria-modal="true"
             aria-label={selectedSkill.name}
             onClick={(e) => e.stopPropagation()}
-            className="animate-soodoh-fade w-full max-w-lg max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto soodoh-scrollbar rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 sm:p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -879,14 +914,16 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
                   aria-label={`Toggle ${selectedSkill.name} status`}
                   onClick={() => toggleSkill(selectedSkill.id)}
                   className={`relative inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-full p-[2px] transition-colors cursor-pointer ${
-                    selectedSkill.enabled ? 'bg-[var(--switch-on)]' : 'bg-[var(--state-soft-hover)]'
+                    selectedSkill.enabled ? 'bg-[var(--switch-on)] justify-end' : 'bg-[var(--state-soft-hover)] justify-start'
                   }`}
                 >
-                  <span
-                    className={`block size-[14px] rounded-full transition-transform ${
+                  <motion.span
+                    layout
+                    transition={APPLE_SNAPPY_SPRING}
+                    className={`block size-[14px] rounded-full ${
                       selectedSkill.enabled
-                        ? 'translate-x-[14px] bg-[var(--switch-knob-on)]'
-                        : 'translate-x-0 bg-[var(--text-muted)]'
+                        ? 'bg-[var(--switch-knob-on)]'
+                        : 'bg-[var(--text-muted)]'
                     }`}
                   />
                 </button>
@@ -895,21 +932,22 @@ export function SkillsView({ onRunPrompt }: SkillsViewProps) {
                 </span>
               </div>
 
-              <button
-                type="button"
+              <TactileButton
+                variant="primary"
+                size="sm"
                 onClick={() => {
                   onRunPrompt(`Use the "${selectedSkill.name}" skill to help me right now.`);
                   setSelectedSkill(null);
                 }}
-                className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3.5 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
               >
                 <Play className="size-3.5" />
                 <span>Try in chat</span>
-              </button>
+              </TactileButton>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

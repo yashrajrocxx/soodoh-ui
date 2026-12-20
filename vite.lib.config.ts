@@ -15,7 +15,16 @@ export default defineConfig({
             formats: ["es", "cjs"],
         },
         rollupOptions: {
-            external: ["react", "react-dom", "react/jsx-runtime", "lucide-react", "motion", "motion/react"],
+            external: [
+                "react",
+                "react-dom",
+                "react/jsx-runtime",
+                "lucide-react",
+                "motion",
+                "motion/react",
+                "pixelarticons",
+                "pixelarticons/react",
+            ],
             output: {
                 assetFileNames: (assetInfo) => {
                     if (assetInfo.name && assetInfo.name.endsWith(".css")) {

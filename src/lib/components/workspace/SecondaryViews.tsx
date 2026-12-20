@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
-import { Check, Clock, Plus, Play } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Check, Clock, Plus, Play } from '../PixelIcons';
+import { CHECK_POP_MOTION, EXPAND_MOTION } from '../../data/motionTokens';
 import { ConnectedApp, NavView, ScheduledTask } from '../../data/workspaceData';
 import { GoogleCalendarIcon } from '../SoodohIcons';
 import { SkillsView } from './context/SkillsView';
 import { KnowledgeView } from './context/KnowledgeView';
 import { ConnectorsView } from './context/ConnectorsView';
 import { LibrariesView } from './context/LibrariesView';
+import { TactileButton } from '../ui/TactileButton';
 
 interface SecondaryViewsProps {
-  view: Exclude<NavView, 'chat' | 'project'>;
+  view: Exclude<NavView, 'chat' | 'project' | 'projects-hub' | 'context-hub' | 'more-hub'>;
   apps: ConnectedApp[];
   onToggleApp: (appId: string) => void;
   tasks: ScheduledTask[];
@@ -36,7 +39,7 @@ const INITIAL_EXTENSIONS = [
   },
   {
     id: 'soodoh-cli',
-    name: 'Soodoh Code CLI',
+    name: 'soodoh CLI',
     category: 'Terminal',
     description: 'Run autonomous repository edits, test suites, and PR reviews from any local shell.',
     installed: true,
@@ -91,11 +94,16 @@ export function SecondaryViews({
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskCadence, setNewTaskCadence] = useState('Weekdays at 9:00 AM');
   const [newTaskPrompt, setNewTaskPrompt] = useState('');
+  const [taskError, setTaskError] = useState<string | null>(null);
   const [showNewTask, setShowNewTask] = useState(false);
   const [draftInstructions, setDraftInstructions] = useState(instructions);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [extensions, setExtensions] = useState(INITIAL_EXTENSIONS);
+
+  useEffect(() => {
+    setDraftInstructions(instructions);
+  }, [instructions]);
 
   if (view === 'skills') {
     return <SkillsView onRunPrompt={onRunPrompt} />;
@@ -115,12 +123,12 @@ export function SecondaryViews({
 
   if (view === 'extensions') {
     return (
-      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
-        <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
+        <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
           Extensions
         </h1>
         <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
-          Bring Soodoh Code into your editor, terminal, and CI pipelines.
+          Connect soodoh to your editor, terminal, and CI pipelines.
         </p>
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -142,8 +150,9 @@ export function SecondaryViews({
                 <span className="text-xs text-[var(--text-muted)]">
                   {ext.installed ? 'Installed' : 'Available'}
                 </span>
-                <button
-                  type="button"
+                <TactileButton
+                  variant={ext.installed ? 'soft' : 'primary'}
+                  size="xs"
                   onClick={() =>
                     setExtensions((prev) =>
                       prev.map((item) =>
@@ -151,14 +160,9 @@ export function SecondaryViews({
                       )
                     )
                   }
-                  className={`h-8 rounded-md px-3 text-xs font-medium transition-colors cursor-pointer ${
-                    ext.installed
-                      ? 'bg-[var(--state-soft)] text-[var(--text-default)] hover:bg-[var(--state-soft-hover)]'
-                      : 'bg-[var(--state-primary)] text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)]'
-                  }`}
                 >
                   {ext.installed ? 'Remove' : 'Install'}
-                </button>
+                </TactileButton>
               </div>
             </div>
           ))}
@@ -169,8 +173,8 @@ export function SecondaryViews({
 
   if (view === 'apps') {
     return (
-      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
-        <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
+        <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
           Apps
         </h1>
         <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
@@ -204,17 +208,13 @@ export function SecondaryViews({
                 <span className="text-xs text-[var(--text-muted)]">
                   {app.connected ? 'Connected' : 'Not connected'}
                 </span>
-                <button
-                  type="button"
+                <TactileButton
+                  variant={app.connected ? 'soft' : 'primary'}
+                  size="xs"
                   onClick={() => onToggleApp(app.id)}
-                  className={`h-8 rounded-md px-3 text-xs font-medium transition-colors cursor-pointer ${
-                    app.connected
-                      ? 'bg-[var(--state-soft)] text-[var(--text-default)] hover:bg-[var(--state-soft-hover)]'
-                      : 'bg-[var(--state-primary)] text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)]'
-                  }`}
                 >
                   {app.connected ? 'Disconnect' : 'Connect'}
-                </button>
+                </TactileButton>
               </div>
             </div>
           ))}
@@ -226,7 +226,11 @@ export function SecondaryViews({
   if (view === 'scheduled') {
     const handleCreate = (e: React.FormEvent) => {
       e.preventDefault();
-      if (!newTaskTitle.trim() || !newTaskPrompt.trim()) return;
+      if (!newTaskTitle.trim() || !newTaskPrompt.trim()) {
+        setTaskError('Please enter both a schedule title and prompt.');
+        return;
+      }
+      setTaskError(null);
       onAddTask(
         newTaskTitle.trim(),
         newTaskCadence.trim() || 'Daily at 9:00 AM',
@@ -238,28 +242,39 @@ export function SecondaryViews({
     };
 
     return (
-      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
+      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+            <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
               Scheduled
             </h1>
             <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
               Automate recurring briefs, digests, and workspace checks on your cadence.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowNewTask((v) => !v)}
-            className="inline-flex h-8.5 w-fit items-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3 text-[13.5px] font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] shrink-0 cursor-pointer"
+          <TactileButton
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setShowNewTask((v) => !v);
+              setTaskError(null);
+            }}
+            className="w-fit"
           >
             <Plus className="size-4" />
             <span>New schedule</span>
-          </button>
+          </TactileButton>
         </div>
 
+        <AnimatePresence initial={false}>
         {showNewTask && (
+          <motion.div
+            key="new-schedule-form-wrap"
+            {...EXPAND_MOTION}
+            className="overflow-hidden"
+          >
           <form
+            noValidate
             onSubmit={handleCreate}
             className="mt-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-default)] p-4 space-y-3"
           >
@@ -271,9 +286,11 @@ export function SecondaryViews({
                 <input
                   type="text"
                   value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  onChange={(e) => {
+                    setNewTaskTitle(e.target.value);
+                    setTaskError(null);
+                  }}
                   placeholder="e.g., Friday release summary"
-                  required
                   className="w-full rounded-lg border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 py-1.5 text-sm text-[var(--text-default)] focus:outline-none focus:border-[#fa500f]"
                 />
               </div>
@@ -296,29 +313,38 @@ export function SecondaryViews({
               <textarea
                 rows={2}
                 value={newTaskPrompt}
-                onChange={(e) => setNewTaskPrompt(e.target.value)}
-                placeholder="What should Soodoh prepare on this schedule?"
-                required
+                onChange={(e) => {
+                  setNewTaskPrompt(e.target.value);
+                  setTaskError(null);
+                }}
+                placeholder="What should soodoh prepare on this schedule?"
                 className="w-full rounded-lg border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 py-1.5 text-sm text-[var(--text-default)] focus:outline-none focus:border-[#fa500f]"
               />
             </div>
+            {taskError && (
+              <p role="alert" className="text-xs text-[#dc2626] dark:text-[#f87171]">
+                {taskError}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowNewTask(false)}
-                className="h-8 rounded-md px-3 text-xs text-[var(--text-subtle)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
+              <TactileButton
+                variant="soft"
+                size="xs"
+                onClick={() => {
+                  setShowNewTask(false);
+                  setTaskError(null);
+                }}
               >
                 Cancel
-              </button>
-              <button
-                type="submit"
-                className="h-8 rounded-md bg-[#fa500f] px-3.5 text-xs font-medium text-white hover:bg-[#e3470c] cursor-pointer"
-              >
+              </TactileButton>
+              <TactileButton type="submit" variant="accent" size="xs">
                 Save schedule
-              </button>
+              </TactileButton>
             </div>
           </form>
+          </motion.div>
         )}
+        </AnimatePresence>
 
         <div className="mt-6 space-y-3">
           {tasks.map((task) => (
@@ -337,26 +363,22 @@ export function SecondaryViews({
                 <p className="mt-2 text-xs text-[var(--text-subtle)]">{task.prompt}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
+                <TactileButton
+                  variant="light"
+                  size="xs"
                   onClick={() => onRunPrompt(task.prompt)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-[var(--bg-subtle)] px-2.5 text-xs font-medium text-[var(--text-default)] hover:bg-[var(--state-soft)] cursor-pointer"
                 >
                   <Play className="size-3" />
                   <span>Run now</span>
-                </button>
-                <button
-                  type="button"
+                </TactileButton>
+                <TactileButton
+                  variant={task.enabled ? 'primary' : 'soft'}
+                  size="xs"
                   aria-pressed={task.enabled}
                   onClick={() => onToggleTask(task.id)}
-                  className={`h-8 rounded-md px-3 text-xs font-medium cursor-pointer ${
-                    task.enabled
-                      ? 'bg-[var(--state-primary)] text-[var(--text-inverted)]'
-                      : 'bg-[var(--state-soft)] text-[var(--text-subtle)] hover:text-[var(--text-default)]'
-                  }`}
                 >
                   {task.enabled ? 'Enabled' : 'Paused'}
-                </button>
+                </TactileButton>
               </div>
             </div>
           ))}
@@ -369,8 +391,8 @@ export function SecondaryViews({
 
   if (view === 'instructions') {
     return (
-      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
-        <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+      <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
+        <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
           {meta.title}
         </h1>
         <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">{meta.subtitle}</p>
@@ -380,7 +402,7 @@ export function SecondaryViews({
             htmlFor="workspace-instructions"
             className="block text-xs font-medium text-[var(--text-subtle)] mb-2"
           >
-            Default instructions for Yashraj Mangnale · Default Workspace
+            Default instructions for Soodoh User · Default Workspace
           </label>
           <textarea
             id="workspace-instructions"
@@ -395,24 +417,33 @@ export function SecondaryViews({
           />
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-[var(--text-muted)]">
+              <AnimatePresence initial={false} mode="popLayout">
               {savedNotice ? (
-                <span className="inline-flex items-center gap-1 text-[#22c55e] font-medium">
+                <motion.span
+                  key="instr-saved"
+                  {...CHECK_POP_MOTION}
+                  className="inline-flex items-center gap-1 text-[#22c55e] font-medium"
+                >
                   <Check className="size-3.5" /> Saved to workspace
-                </span>
+                </motion.span>
               ) : (
-                'Applied to new Work and Code sessions'
+                <motion.span key="instr-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  Applied to all new chats
+                </motion.span>
               )}
+              </AnimatePresence>
             </span>
-            <button
-              type="button"
+            <TactileButton
+              variant="primary"
+              size="sm"
               onClick={() => {
                 onSaveInstructions(draftInstructions);
                 setSavedNotice(true);
               }}
-              className="h-9 sm:h-8 w-full sm:w-auto rounded-md bg-[var(--state-primary)] px-3.5 text-xs font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
+              className="w-full sm:w-auto"
             >
               Save instructions
-            </button>
+            </TactileButton>
           </div>
         </div>
       </div>
@@ -420,8 +451,8 @@ export function SecondaryViews({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-[56px] sm:pt-[52px] pb-16">
-      <h1 className="text-[24px] leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
+    <div className="mx-auto w-full max-w-[1024px] px-4 sm:px-6 lg:px-10 pt-5 md:pt-[52px] pb-8 md:pb-16">
+      <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 font-medium tracking-[-0.015em] text-[var(--text-default)]">
         {meta.title}
       </h1>
       <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">{meta.subtitle}</p>

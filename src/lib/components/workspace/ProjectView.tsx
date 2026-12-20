@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   FileText,
   MessageSquare,
@@ -7,15 +8,15 @@ import {
   Search,
   Trash2,
   Upload,
-} from 'lucide-react';
+} from '../PixelIcons';
 import {
   ChatThread,
-  CodeModelId,
   ModelId,
   ProjectFile,
   ProjectItem,
 } from '../../data/workspaceData';
 import { ChatComposer } from './ChatComposer';
+import { POPOVER_TRANSITION, TAB_PANEL_MOTION } from '../../data/motionTokens';
 
 interface ProjectViewProps {
   project: ProjectItem;
@@ -26,8 +27,6 @@ interface ProjectViewProps {
   onSendMessage: (prompt: string) => void;
   model: ModelId;
   onModelChange: (model: ModelId) => void;
-  codeModel: CodeModelId;
-  onCodeModelChange: (model: CodeModelId) => void;
   enabledTools: string[];
   onToggleTool: (toolId: string) => void;
   onRenameProject: (projectId: string, nextName: string) => void;
@@ -35,6 +34,7 @@ interface ProjectViewProps {
   onDeleteProject: (projectId: string) => void;
   onAddFile: (projectId: string, file: ProjectFile) => void;
   onRemoveFile: (projectId: string, fileId: string) => void;
+  onOpenFullVoice?: () => void;
 }
 
 /**
@@ -63,7 +63,7 @@ function ProjectFolderHeroIcon() {
 }
 
 /**
- * Pixel-art Soodoh Mascot peeking from geometric tiles & flanking diamonds,
+ * Pixel-art Soodoh Cat peeking from geometric tiles & flanking diamonds,
  * tuned for crisp visual harmony in both Dark and Light themes.
  */
 function ProjectEmptyCatIllustration() {
@@ -135,7 +135,7 @@ function ProjectEmptyCatIllustration() {
       <rect x="48" y="46" width="3" height="3" className="fill-[#1a1a19] dark:fill-[#f3f3f4]" />
       <rect x="105" y="81" width="3" height="3" className="fill-[#1a1a19] dark:fill-[#f3f3f4]" />
 
-      {/* Pixel-art Soodoh Mascot sitting on the right tile seam */}
+      {/* Pixel-art Soodoh Cat sitting on the right tile seam */}
       <g shapeRendering="crispEdges">
         {/* Cat ears */}
         <rect x="85" y="34" width="2" height="4" fill="#181819" />
@@ -190,8 +190,6 @@ export function ProjectView({
   onSendMessage,
   model,
   onModelChange,
-  codeModel,
-  onCodeModelChange,
   enabledTools,
   onToggleTool,
   onRenameProject,
@@ -199,6 +197,7 @@ export function ProjectView({
   onDeleteProject,
   onAddFile,
   onRemoveFile,
+  onOpenFullVoice,
 }: ProjectViewProps) {
   const [activeTab, setActiveTab] = useState<'chats' | 'files'>('chats');
   const [searchQuery, setSearchQuery] = useState('');
@@ -279,11 +278,11 @@ export function ProjectView({
       data-project-view={project.id}
       className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain soodoh-scrollbar"
     >
-      <div className="flex min-h-full w-full flex-col px-4 sm:px-6 pt-[52px]">
-        <div className="mx-auto flex min-h-0 w-full flex-1 flex-col pt-6 pb-12 max-w-[768px]">
+      <div className="flex min-h-full w-full flex-col px-4 sm:px-6 pt-2 md:pt-[52px]">
+        <div className="mx-auto flex min-h-0 w-full flex-1 flex-col pt-3 md:pt-6 pb-0 md:pb-12 max-w-[768px]">
           {/* Project Header */}
-          <header className="flex w-full shrink-0 flex-col pb-6 text-[var(--text-default)]">
-            <div className="flex flex-col gap-6">
+          <header className="flex w-full shrink-0 flex-col pb-4 md:pb-6 text-[var(--text-default)]">
+            <div className="flex flex-col gap-4 md:gap-6">
               {/* Top Icon + Title + Subtitle + Actions */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center shrink-0">
@@ -362,7 +361,7 @@ export function ProjectView({
                       aria-haspopup="menu"
                       aria-expanded={menuOpen}
                       onClick={() => setMenuOpen((v) => !v)}
-                      className={`flex size-8 items-center justify-center rounded-md text-[var(--text-default)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] cursor-pointer ${
+                      className={`apple-press flex size-8 items-center justify-center rounded-md text-[var(--text-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] cursor-pointer ${
                         menuOpen
                           ? 'bg-[var(--state-ghost-press)]'
                           : 'hover:bg-[var(--state-ghost-hover)]'
@@ -371,11 +370,15 @@ export function ProjectView({
                       <MoreVertical className="size-4 stroke-[1.75]" />
                     </button>
 
+                    <AnimatePresence>
                     {menuOpen && (
-                      <div
+                      <motion.div
+                        key="project-options-menu"
+                        {...POPOVER_TRANSITION}
+                        style={{ transformOrigin: 'top right' }}
                         role="menu"
                         aria-label="Project actions"
-                        className="animate-soodoh-fade absolute right-0 top-10 z-50 w-48 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1 shadow-xl"
+                        className="absolute right-0 top-10 z-50 w-48 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1 shadow-xl"
                       >
                         <button
                           type="button"
@@ -416,8 +419,9 @@ export function ProjectView({
                           <Trash2 className="size-4 stroke-[1.65]" />
                           <span>Delete</span>
                         </button>
-                      </div>
+                      </motion.div>
                     )}
+                    </AnimatePresence>
                   </div>
                 </div>
               </div>
@@ -467,11 +471,15 @@ export function ProjectView({
           </header>
 
           {/* Main Tab Content + Sticky Bottom Composer */}
-          <div className="min-h-0 w-full grow shrink-0 -mb-12 flex flex-col pb-0">
-            <div className="flex flex-1 flex-col mb-4">
+          <div className="min-h-0 w-full grow shrink-0 md:-mb-12 flex flex-col pb-0">
+            <motion.div
+              key={`project-tab-${activeTab}`}
+              {...TAB_PANEL_MOTION}
+              className="flex flex-1 flex-col mb-3 md:mb-4"
+            >
               {activeTab === 'chats' ? (
                 filteredThreads.length === 0 ? (
-                  <div className="flex min-h-[max(100%,15rem)] sm:min-h-[max(100%,20rem)] w-full flex-col items-center justify-center p-4 sm:p-9">
+                  <div className="flex min-h-[max(100%,13rem)] sm:min-h-[max(100%,18rem)] w-full flex-col items-center justify-center p-4 sm:p-9">
                     <div className="flex max-w-[480px] flex-col items-center gap-5 text-center">
                       <ProjectEmptyCatIllustration />
                       <div className="flex flex-col gap-2">
@@ -603,10 +611,10 @@ export function ProjectView({
                   )}
                 </div>
               )}
-            </div>
+            </motion.div>
 
             {/* Bottom Sticky Composer matching reference spacing & gradient fade */}
-            <div className="sticky bottom-0 z-30 -mx-4 sm:-mx-6 bg-[var(--bg-subtle)] px-4 pb-5 pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-[linear-gradient(to_top,var(--bg-subtle),transparent)]">
+            <div className="sticky bottom-0 z-30 -mx-4 sm:-mx-6 bg-[var(--bg-subtle)] px-3.5 sm:px-6 pb-[max(14px,env(safe-area-inset-bottom))] md:pb-5 pt-2 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-[linear-gradient(to_top,var(--bg-subtle),transparent)]">
               <div className="relative mx-auto w-full min-w-0 max-w-[50.625rem]">
                 <ChatComposer
                   value={composerValue}
@@ -614,11 +622,9 @@ export function ProjectView({
                   onSubmit={onSendMessage}
                   model={model}
                   onModelChange={onModelChange}
-                  codeModel={codeModel}
-                  onCodeModelChange={onCodeModelChange}
                   enabledTools={enabledTools}
                   onToggleTool={onToggleTool}
-                  variant="work"
+                  onOpenFullVoice={onOpenFullVoice}
                   placeholder="Type / for quick access"
                 />
               </div>

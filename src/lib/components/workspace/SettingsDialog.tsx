@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
+  Bell,
   Check,
   Copy,
   KeyRound,
@@ -14,11 +16,25 @@ import {
   Sun,
   User,
   X,
-} from 'lucide-react';
-import { MODEL_OPTIONS, ModelId } from '../../data/workspaceData';
+} from '../PixelIcons';
+import { MODEL_OPTIONS, ModelId, getInitials } from '../../data/workspaceData';
+import {
+  APPLE_SHEET_EASE,
+  CHECK_POP_MOTION,
+  MODAL_TRANSITION,
+  POPOVER_TRANSITION,
+  TAB_PANEL_MOTION,
+} from '../../data/motionTokens';
 import { ThemePreference } from './AccountMenu';
+import { TactileButton, getTactileButtonClassName } from '../ui/TactileButton';
 
-export type SettingsTabId = 'profile' | 'preferences' | 'voice' | 'security' | 'privacy';
+export type SettingsTabId =
+  | 'profile'
+  | 'preferences'
+  | 'voice'
+  | 'notifications'
+  | 'security'
+  | 'privacy';
 
 export interface UserProfile {
   firstName: string;
@@ -27,11 +43,7 @@ export interface UserProfile {
   userId: string;
 }
 
-export function getInitials(firstName: string, lastName: string): string {
-  const f = firstName.trim()[0] ?? '';
-  const l = lastName.trim()[0] ?? '';
-  return (f + l).toUpperCase() || 'YM';
-}
+export { getInitials } from '../../data/workspaceData';
 
 interface SettingsDialogProps {
   openTab: SettingsTabId | null;
@@ -59,6 +71,7 @@ const NAV_TABS: NavTabMeta[] = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
   { id: 'voice', label: 'Voice dictation', icon: Mic },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'security', label: 'Security & Access', icon: Shield },
   { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
 ];
@@ -76,10 +89,12 @@ const SEARCHABLE_SETTINGS: SearchableSettingItem[] = [
   { id: 'profile.export', label: 'Export your personal data', tab: 'profile', keywords: 'export download data soodoh support json' },
   { id: 'profile.danger', label: 'Danger zone (Leave org, Delete account)', tab: 'profile', keywords: 'leave organization delete account danger' },
   { id: 'preferences.appearance', label: 'Appearance & Theme', tab: 'preferences', keywords: 'theme light dark system appearance' },
-  { id: 'preferences.language', label: 'Language & Default Model', tab: 'preferences', keywords: 'language english french model fast large reasoning' },
+  { id: 'preferences.language', label: 'Language & Default Model', tab: 'preferences', keywords: 'language english french model fast large magistral' },
   { id: 'preferences.chat', label: 'Chat behavior', tab: 'preferences', keywords: 'enter send suggestions notifications sound' },
   { id: 'voice.dictation', label: 'Voice dictation & spoken language', tab: 'voice', keywords: 'voice mic dictation speech transcription punctuation shortcut' },
   { id: 'voice.audio', label: 'Audio input & microphone', tab: 'voice', keywords: 'microphone audio input device test' },
+  { id: 'notifications.alerts', label: 'Desktop & scheduled alerts', tab: 'notifications', keywords: 'notifications push alerts desktop scheduled tasks digest' },
+  { id: 'notifications.email', label: 'Weekly summary & security emails', tab: 'notifications', keywords: 'notifications email summary digest security alerts quiet hours' },
   { id: 'security.auth', label: 'Password, 2FA & Passkeys', tab: 'security', keywords: 'password two factor 2fa totp passkey touch id' },
   { id: 'security.sessions', label: 'Active sessions', tab: 'security', keywords: 'sessions devices sign out revoke chrome ios' },
   { id: 'privacy.training', label: 'Model training & data opt-out', tab: 'privacy', keywords: 'training opt out privacy model voice improve' },
@@ -107,7 +122,7 @@ function SettingsSwitch({
       }`}
     >
       <span
-        className={`inline-block size-3.5 rounded-full bg-white shadow-xs transition-transform ${
+        className={`inline-block size-3.5 rounded-full bg-white shadow-xs transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           checked ? 'translate-x-[18px]' : 'translate-x-[3px]'
         }`}
       />
@@ -137,6 +152,7 @@ export function SettingsDialog({
   const [email, setEmail] = useState(profile.email);
   const [firstName, setFirstName] = useState(profile.firstName);
   const [lastName, setLastName] = useState(profile.lastName);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSaved, setProfileSaved] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [exportedTarget, setExportedTarget] = useState<'soodoh' | 'support' | null>(null);
@@ -157,14 +173,23 @@ export function SettingsDialog({
   const [micDevice, setMicDevice] = useState('Default — Built-in Microphone');
   const [testingMic, setTestingMic] = useState(false);
 
+  // Notifications state
+  const [desktopAlerts, setDesktopAlerts] = useState(true);
+  const [scheduledAlerts, setScheduledAlerts] = useState(true);
+  const [weeklyDigest, setWeeklyDigest] = useState(false);
+  const [securityEmails, setSecurityEmails] = useState(true);
+  const [quietHours, setQuietHours] = useState('Off');
+
   // Security & Access state
   const [twoFactor, setTwoFactor] = useState(true);
   const [passkeys, setPasskeys] = useState(['MacBook Pro · Touch ID']);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [sessions, setSessions] = useState([
     { id: 'sess-1', device: 'Chrome on macOS', location: 'San Francisco, US · Current session', current: true },
-    { id: 'sess-2', device: 'Soodoh iOS App', location: 'San Francisco, US · Active 2h ago', current: false },
+    { id: 'sess-2', device: 'soodoh iOS App', location: 'San Francisco, US · Active 2h ago', current: false },
   ]);
 
   // Privacy state
@@ -175,15 +200,53 @@ export function SettingsDialog({
   const [confirmClearChats, setConfirmClearChats] = useState(false);
   const [chatsCleared, setChatsCleared] = useState(false);
 
+  // Mobile horizontal tab bar scroll fade indicators
+  const tabsNavRef = useRef<HTMLElement>(null);
+  const [tabsCanScrollLeft, setTabsCanScrollLeft] = useState(false);
+  const [tabsCanScrollRight, setTabsCanScrollRight] = useState(false);
+
+  const syncTabScrollFades = useCallback(() => {
+    const el = tabsNavRef.current;
+    if (!el) return;
+    setTabsCanScrollLeft(el.scrollLeft > 4);
+    setTabsCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
   useEffect(() => {
     if (openTab) {
       setActiveTab(openTab);
       setSearchQuery('');
+      setProfileError(null);
+      setPasswordError(null);
+      setNewPassword('');
+      setChangingPassword(false);
       setDangerConfirm(null);
       setDangerMessage(null);
       setConfirmClearChats(false);
     }
   }, [openTab]);
+
+  useEffect(() => {
+    if (!openTab) return;
+    const raf = window.requestAnimationFrame(syncTabScrollFades);
+    window.addEventListener('resize', syncTabScrollFades);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncTabScrollFades);
+    };
+  }, [openTab, syncTabScrollFades]);
+
+  useEffect(() => {
+    if (!openTab) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [openTab, onClose]);
 
   useEffect(() => {
     setEmail(profile.email);
@@ -202,19 +265,31 @@ export function SettingsDialog({
     );
   }, [searchQuery]);
 
-  if (!openTab) return null;
+  const shortUserId = `${profile.userId.slice(0, 8)}...${profile.userId.slice(-8)}`;
 
-  const fullName = `${profile.firstName} ${profile.lastName}`.trim() || 'Yashraj Mangnale';
+  const fullName = `${profile.firstName} ${profile.lastName}`.trim() || 'Soodoh User';
   const initials = getInitials(profile.firstName, profile.lastName);
   const draftInitials = getInitials(firstName, lastName);
-  const shortUserId = `${profile.userId.slice(0, 8)}...${profile.userId.slice(-8)}`;
   const activeTabMeta = NAV_TABS.find((t) => t.id === activeTab) ?? NAV_TABS[0];
 
   const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanEmail = email.trim() || profile.email;
-    const cleanFirst = firstName.trim() || profile.firstName;
-    const cleanLast = lastName.trim() || profile.lastName;
+    const cleanEmail = email.trim();
+    const cleanFirst = firstName.trim();
+    const cleanLast = lastName.trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setProfileError('Please enter a valid email address.');
+      setProfileSaved(false);
+      return;
+    }
+    if (!cleanFirst) {
+      setProfileError('First name is required.');
+      setProfileSaved(false);
+      return;
+    }
+
+    setProfileError(null);
     onUpdateProfile({
       ...profile,
       email: cleanEmail,
@@ -240,17 +315,26 @@ export function SettingsDialog({
   };
 
   return (
-    <div
+    <AnimatePresence>
+    {openTab && (
+    <motion.div
+      key="settings-dialog-backdrop"
       data-state="open"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.1, ease: APPLE_SHEET_EASE }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 dark:bg-black/55 p-0 sm:p-4 md:p-6 backdrop-blur-[2px]"
       onClick={onClose}
     >
-      <div
+      <motion.div
+        key="settings-dialog-panel"
+        {...MODAL_TRANSITION}
         role="dialog"
         aria-modal="true"
         aria-labelledby="soodoh-settings-dialog-title"
         onClick={(e) => e.stopPropagation()}
-        className="animate-soodoh-fade relative flex h-dvh max-h-dvh sm:h-[86vh] sm:max-h-[86vh] md:h-full md:max-h-[82vh] w-full max-w-[62rem] flex-col md:flex-row overflow-hidden rounded-none sm:rounded-2xl border-0 sm:border-[0.5px] border-[var(--border-default)] bg-[var(--bg-default)] text-[var(--text-default)] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)] focus:outline-none"
+        className="relative flex h-dvh max-h-dvh sm:h-[86vh] sm:max-h-[86vh] md:h-full md:max-h-[82vh] w-full min-w-0 max-w-[62rem] flex-col md:flex-row overflow-hidden rounded-none sm:rounded-2xl border-0 sm:border-[0.5px] border-[var(--border-default)] bg-[var(--bg-default)] text-[var(--text-default)] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.65)] focus:outline-none"
       >
         {/* Top-Right Close Button (Tablet & Desktop) */}
         <button
@@ -263,10 +347,10 @@ export function SettingsDialog({
           <span className="sr-only">Close</span>
         </button>
 
-        {/* Left Settings Sidebar (Top Compact Header + Scrollable Tab Strip on Mobile) */}
-        <div className="flex w-full shrink-0 flex-col gap-3 md:gap-5 bg-[var(--bg-settings-nav)] border-b-[0.5px] md:border-b-0 md:border-r-[0.5px] border-[var(--border-default)] p-3 sm:p-4 md:p-3 md:h-full md:w-[208px] lg:w-[220px]">
-          {/* Mobile Header Row: Mini User Profile + Non-Overlapping Close Button */}
-          <div className="flex md:hidden items-center justify-between gap-2">
+        {/* Left Settings Sidebar (Top Fixed Header/Search + Isolated Horizontal Scrollable Tab Strip on Mobile) */}
+        <div className="flex w-full min-w-0 max-w-full shrink-0 flex-col gap-3 md:gap-5 bg-[var(--bg-settings-nav)] border-b-[0.5px] md:border-b-0 md:border-r-[0.5px] border-[var(--border-default)] p-3 sm:p-4 md:p-3 md:h-full md:w-[208px] lg:w-[220px]">
+          {/* Mobile Header Row: Mini User Profile + Non-Overlapping Close Button (Strictly Stationary) */}
+          <div className="flex md:hidden w-full min-w-0 items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex size-8 shrink-0 aspect-square items-center justify-center rounded-lg bg-[#E8E1D7] text-xs font-semibold text-[#1a1a19]">
                 {initials}
@@ -305,9 +389,9 @@ export function SettingsDialog({
             </div>
           </div>
 
-          {/* Search Settings Input */}
-          <div className="relative">
-            <div className="flex items-center rounded-md bg-[var(--bg-input-soft)] px-2.5 transition-shadow focus-within:ring-1 focus-within:ring-[var(--border-darker)]">
+          {/* Search Settings Input (Strictly Stationary) */}
+          <div className="relative w-full min-w-0">
+            <div className="flex w-full min-w-0 items-center rounded-md bg-[var(--bg-input-soft)] px-2.5 transition-shadow focus-within:ring-1 focus-within:ring-[var(--border-darker)]">
               <Search className="size-3.5 shrink-0 text-[var(--text-muted)] me-2" />
               <input
                 role="combobox"
@@ -320,10 +404,26 @@ export function SettingsDialog({
                 placeholder="Search settings"
                 className="h-[34px] w-full min-w-0 bg-transparent text-sm text-[var(--text-default)] placeholder:text-[var(--text-muted)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                  className="ms-1 flex size-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-default)] cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              )}
             </div>
 
+            <AnimatePresence>
             {searchQuery.trim().length > 0 && (
-              <div className="animate-soodoh-fade absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-56 overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] p-1 shadow-lg">
+              <motion.div
+                key="settings-search-results"
+                {...POPOVER_TRANSITION}
+                style={{ transformOrigin: 'top center' }}
+                className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-56 overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] p-1 shadow-lg"
+              >
                 {searchMatches.length === 0 ? (
                   <div className="px-2.5 py-2 text-xs text-[var(--text-muted)]">
                     No settings found
@@ -348,56 +448,89 @@ export function SettingsDialog({
                     </button>
                   ))
                 )}
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </div>
 
-          {/* Navigation Tabs (Single-Row Horizontal Strip on Mobile, Vertical Rail on Tablet/Desktop) */}
-          <nav
-            aria-label="Settings sections"
-            className="flex flex-row md:flex-col flex-nowrap overflow-x-auto md:overflow-x-visible md:overflow-y-auto gap-1 -mx-3 px-3 sm:-mx-4 sm:px-4 md:mx-0 md:px-0 md:min-h-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {NAV_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  data-active={isActive ? 'true' : 'false'}
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex h-8 shrink-0 whitespace-nowrap items-center gap-2 rounded-md px-2.5 md:px-2 text-left text-[13.5px] md:text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-darker)] cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--state-soft)] font-medium text-[var(--text-default)]'
-                      : 'font-normal text-[var(--text-default)] hover:bg-[var(--state-soft)]'
-                  }`}
-                >
-                  <Icon className="size-4 shrink-0 text-[var(--text-subtle)] stroke-[1.65]" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {/* Navigation Tabs (ONLY this strip scrolls horizontally on mobile; vertical rail on tablet/desktop) */}
+          <div className="relative w-full min-w-0 md:flex-1 md:min-h-0">
+            <nav
+              ref={tabsNavRef}
+              aria-label="Settings sections"
+              data-settings-tabs="true"
+              onScroll={syncTabScrollFades}
+              className="flex w-full min-w-0 flex-row md:flex-col flex-nowrap overflow-x-auto overflow-y-hidden md:overflow-x-visible md:overflow-y-auto overscroll-x-contain touch-pan-x gap-1 pb-0.5 md:pb-0 md:h-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {NAV_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    data-active={isActive ? 'true' : 'false'}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={(e) => {
+                      setActiveTab(tab.id);
+                      if (window.innerWidth < 768) {
+                        e.currentTarget.scrollIntoView({
+                          behavior: 'smooth',
+                          inline: 'center',
+                          block: 'nearest',
+                        });
+                      }
+                    }}
+                    className={`flex h-8 shrink-0 whitespace-nowrap items-center gap-2 rounded-md px-2.5 md:px-2 text-left text-[13.5px] md:text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--border-darker)] cursor-pointer ${
+                      isActive
+                        ? 'bg-[var(--state-soft)] font-medium text-[var(--text-default)]'
+                        : 'font-normal text-[var(--text-default)] hover:bg-[var(--state-soft)]'
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0 text-[var(--text-subtle)] stroke-[1.65]" />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Mobile horizontal scroll edge fades */}
+            {tabsCanScrollLeft && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-[var(--bg-settings-nav)] to-transparent md:hidden"
+              />
+            )}
+            {tabsCanScrollRight && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--bg-settings-nav)] to-transparent md:hidden"
+              />
+            )}
+          </div>
         </div>
 
-        {/* Right Scrollable Content Pane */}
-        <div className="relative flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-[var(--bg-subtle)]">
-          {/* Active Section Title */}
-          <div className="shrink-0 px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-4 md:p-6 md:pb-5">
+        {/* Right Scrollable Content Pane (Strictly Vertical Scroll Only — Zero Horizontal Movement) */}
+        <div className="relative flex flex-1 min-w-0 min-h-0 w-full flex-col overflow-hidden bg-[var(--bg-subtle)]">
+          {/* Active Section Title (Strictly Stationary) */}
+          <div className="shrink-0 w-full min-w-0 overflow-hidden px-4 pt-4 pb-3 sm:px-5 sm:pt-5 sm:pb-4 md:p-6 md:pb-5">
             <h2
               id="soodoh-settings-dialog-title"
-              className="text-base sm:text-lg leading-none font-semibold tracking-tight text-[var(--text-default)]"
+              className="truncate text-base sm:text-lg leading-none font-semibold tracking-tight text-[var(--text-default)]"
             >
               {activeTabMeta.label}
             </h2>
           </div>
 
-          {/* Section Cards Scroll Area */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-5 md:px-6 soodoh-scrollbar">
+          {/* Section Cards Scroll Area (Vertical Only) */}
+          <div
+            data-settings-content="true"
+            className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain px-4 pb-6 sm:px-5 md:px-6 soodoh-scrollbar"
+          >
+            <motion.div key={`settings-tab-panel-${activeTab}`} {...TAB_PANEL_MOTION}>
             {/* ==================== TAB 1: PROFILE ==================== */}
             {activeTab === 'profile' && (
-              <div className="flex flex-col gap-5 sm:gap-6">
+              <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
                 {/* Card 1: Your Account */}
                 <form onSubmit={handleProfileSubmit} noValidate>
                   <div
@@ -408,13 +541,28 @@ export function SettingsDialog({
                       <h3 className="m-0 p-0 text-[15px] font-semibold text-[var(--text-default)]">
                         Your Account
                       </h3>
+                      <AnimatePresence>
                       {profileSaved && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                        <motion.span
+                          key="profile-saved-badge"
+                          {...CHECK_POP_MOTION}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                        >
                           <Check className="size-3.5" />
                           Profile updated
-                        </span>
+                        </motion.span>
                       )}
+                      </AnimatePresence>
                     </div>
+
+                    {profileError && (
+                      <div
+                        role="alert"
+                        className="mb-4 rounded-md border border-[#dc2626]/30 bg-[#dc2626]/8 px-3 py-2 text-xs font-medium text-[#dc2626] dark:text-[#f87171]"
+                      >
+                        {profileError}
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-4">
                       {/* Avatar + Email */}
@@ -434,7 +582,10 @@ export function SettingsDialog({
                             name="traits.email"
                             type="email"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            onChange={(e) => {
+                              setEmail(e.target.value);
+                              setProfileError(null);
+                            }}
                             className="h-[38px] w-full rounded-md border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-default)] outline-hidden transition-shadow focus:border-[var(--text-subtle)] focus:ring-2 focus:ring-[var(--border-default)]"
                           />
                         </div>
@@ -454,7 +605,10 @@ export function SettingsDialog({
                             name="traits.name.first"
                             type="text"
                             value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
+                            onChange={(e) => {
+                              setFirstName(e.target.value);
+                              setProfileError(null);
+                            }}
                             className="h-[38px] w-full rounded-md border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-default)] outline-hidden transition-shadow focus:border-[var(--text-subtle)] focus:ring-2 focus:ring-[var(--border-default)]"
                           />
                         </div>
@@ -499,12 +653,14 @@ export function SettingsDialog({
                           </span>
                         </div>
 
-                        <button
+                        <TactileButton
                           type="submit"
-                          className="inline-flex h-9 w-full sm:w-auto items-center justify-center rounded-md bg-[var(--state-primary)] px-3 text-sm font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] active:scale-[98%] cursor-pointer"
+                          variant="primary"
+                          size="md"
+                          className="w-full sm:w-auto"
                         >
                           Update profile
-                        </button>
+                        </TactileButton>
                       </div>
                     </div>
                   </div>
@@ -531,10 +687,14 @@ export function SettingsDialog({
                       </p>
                     </div>
                     <a
-                      href="https://email.soodohcdn.net/subscriptions/unsubscribe?app_id=xel0jpx9"
+                      href="https://soodoh.ai/unsubscribe"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-9 w-full sm:w-auto shrink-0 items-center justify-center rounded-md bg-[var(--state-soft)] px-3 text-sm font-medium text-[var(--text-default)] transition-colors hover:bg-[var(--state-soft-hover)]"
+                      className={getTactileButtonClassName({
+                        variant: 'soft',
+                        size: 'md',
+                        className: 'w-full sm:w-auto',
+                      })}
                     >
                       Go to email preferences portal
                     </a>
@@ -565,10 +725,11 @@ export function SettingsDialog({
                           Export your Soodoh personal data.
                         </p>
                       </div>
-                      <button
-                        type="button"
+                      <TactileButton
+                        variant="primary"
+                        size="md"
                         onClick={() => handleExport('soodoh')}
-                        className="inline-flex h-9 w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3 text-sm font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] active:scale-[98%] cursor-pointer"
+                        className="w-full sm:w-auto min-w-[92px]"
                       >
                         {exportedTarget === 'soodoh' ? (
                           <>
@@ -578,7 +739,7 @@ export function SettingsDialog({
                         ) : (
                           'Export'
                         )}
-                      </button>
+                      </TactileButton>
                     </div>
 
                     <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border-default)] pt-4 md:flex-row md:items-center md:justify-between">
@@ -590,10 +751,11 @@ export function SettingsDialog({
                           Export the data you shared through our live support.
                         </p>
                       </div>
-                      <button
-                        type="button"
+                      <TactileButton
+                        variant="primary"
+                        size="md"
                         onClick={() => handleExport('support')}
-                        className="inline-flex h-9 w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--state-primary)] px-3 text-sm font-medium text-[var(--text-inverted)] transition-colors hover:bg-[var(--state-primary-hover)] active:scale-[98%] cursor-pointer"
+                        className="w-full sm:w-auto min-w-[92px]"
                       >
                         {exportedTarget === 'support' ? (
                           <>
@@ -603,7 +765,7 @@ export function SettingsDialog({
                         ) : (
                           'Export'
                         )}
-                      </button>
+                      </TactileButton>
                     </div>
                   </div>
                 </div>
@@ -632,34 +794,35 @@ export function SettingsDialog({
                       </h4>
                       {dangerConfirm === 'leave' ? (
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
+                          <TactileButton
+                            variant="soft"
+                            size="sm"
                             onClick={() => setDangerConfirm(null)}
-                            className="h-9 rounded-md bg-[var(--state-soft)] px-3 text-xs font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
                           >
                             Cancel
-                          </button>
-                          <button
-                            type="button"
+                          </TactileButton>
+                          <TactileButton
+                            variant="danger"
+                            size="sm"
                             onClick={() => {
                               setDangerConfirm(null);
                               setDangerMessage(
                                 `You are the sole owner of "${activeOrganization}". Transfer ownership before leaving.`
                               );
                             }}
-                            className="h-9 rounded-md bg-[#dc2626] px-3 text-xs font-medium text-white hover:bg-[#b91c1c] cursor-pointer"
                           >
                             Confirm leave
-                          </button>
+                          </TactileButton>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <TactileButton
+                          variant="danger"
+                          size="md"
                           onClick={() => setDangerConfirm('leave')}
-                          className="inline-flex h-9 w-full sm:w-auto shrink-0 items-center justify-center rounded-md bg-[#dc2626] px-3 text-sm font-medium text-white transition-colors hover:bg-[#b91c1c] active:scale-[98%] cursor-pointer"
+                          className="w-full sm:w-auto"
                         >
                           Leave organization
-                        </button>
+                        </TactileButton>
                       )}
                     </div>
 
@@ -672,33 +835,34 @@ export function SettingsDialog({
                       </h4>
                       {dangerConfirm === 'delete' ? (
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
+                          <TactileButton
+                            variant="soft"
+                            size="sm"
                             onClick={() => setDangerConfirm(null)}
-                            className="h-9 rounded-md bg-[var(--state-soft)] px-3 text-xs font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
                           >
                             Cancel
-                          </button>
-                          <button
-                            type="button"
+                          </TactileButton>
+                          <TactileButton
+                            variant="danger"
+                            size="sm"
                             onClick={() => {
                               setDangerConfirm(null);
                               onLogOut();
                               onClose();
                             }}
-                            className="h-9 rounded-md bg-[#dc2626] px-3 text-xs font-medium text-white hover:bg-[#b91c1c] cursor-pointer"
                           >
                             Confirm delete
-                          </button>
+                          </TactileButton>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <TactileButton
+                          variant="danger"
+                          size="md"
                           onClick={() => setDangerConfirm('delete')}
-                          className="inline-flex h-9 w-full sm:w-auto shrink-0 items-center justify-center rounded-md bg-[#dc2626] px-3 text-sm font-medium text-white transition-colors hover:bg-[#b91c1c] active:scale-[98%] cursor-pointer"
+                          className="w-full sm:w-auto"
                         >
                           Delete account
-                        </button>
+                        </TactileButton>
                       )}
                     </div>
                   </div>
@@ -716,7 +880,7 @@ export function SettingsDialog({
                       Appearance
                     </h3>
                     <p className="mt-1 text-xs text-[var(--text-muted)]">
-                      Choose how Soodoh looks across Work and Code surfaces.
+                      Choose how soodoh looks across light and dark modes.
                     </p>
                   </div>
 
@@ -984,9 +1148,119 @@ export function SettingsDialog({
               </div>
             )}
 
-            {/* ==================== TAB 4: SECURITY & ACCESS ==================== */}
+            {/* ==================== TAB 4: NOTIFICATIONS ==================== */}
+            {activeTab === 'notifications' && (
+              <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
+                <div className="overflow-hidden rounded-lg border-[0.5px] border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-5 sm:px-5 sm:py-6 shadow-xs">
+                  <div className="mb-5">
+                    <h3 className="text-[15px] font-semibold text-[var(--text-default)]">
+                      Workspace alerts
+                    </h3>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Choose when soodoh notifies you about completed tasks and updates.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[var(--text-default)]">
+                          Desktop &amp; mobile push alerts
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Notify when long research or code sessions finish running.
+                        </p>
+                      </div>
+                      <SettingsSwitch
+                        checked={desktopAlerts}
+                        onChange={setDesktopAlerts}
+                        label="Desktop and mobile push alerts"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 border-t border-[var(--border-default)] pt-4">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[var(--text-default)]">
+                          Scheduled task briefings
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Alert immediately when recurring automations post a new brief.
+                        </p>
+                      </div>
+                      <SettingsSwitch
+                        checked={scheduledAlerts}
+                        onChange={setScheduledAlerts}
+                        label="Scheduled task briefings"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-2 border-t border-[var(--border-default)] pt-4 md:flex-row md:items-center md:justify-between">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[var(--text-default)]">
+                          Quiet hours
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Pause non-urgent notifications during focus or overnight windows.
+                        </p>
+                      </div>
+                      <select
+                        aria-label="Quiet hours"
+                        value={quietHours}
+                        onChange={(e) => setQuietHours(e.target.value)}
+                        className="h-9 w-full md:w-auto rounded-md border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-default)] focus:outline-none"
+                      >
+                        <option>Off</option>
+                        <option>10:00 PM – 8:00 AM</option>
+                        <option>Weekends only</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-lg border-[0.5px] border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-5 sm:px-5 sm:py-6 shadow-xs">
+                  <h3 className="mb-5 text-[15px] font-semibold text-[var(--text-default)]">
+                    Email digests
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[var(--text-default)]">
+                          Weekly workspace summary
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Receive a Monday digest of active projects and library updates.
+                        </p>
+                      </div>
+                      <SettingsSwitch
+                        checked={weeklyDigest}
+                        onChange={setWeeklyDigest}
+                        label="Weekly workspace summary"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 border-t border-[var(--border-default)] pt-4">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[var(--text-default)]">
+                          Security &amp; new sign-in alerts
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Send an email whenever a new device signs into your account.
+                        </p>
+                      </div>
+                      <SettingsSwitch
+                        checked={securityEmails}
+                        onChange={setSecurityEmails}
+                        label="Security and new sign-in alerts"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 5: SECURITY & ACCESS ==================== */}
             {activeTab === 'security' && (
-              <div className="flex flex-col gap-5 sm:gap-6">
+              <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
                 <div className="overflow-hidden rounded-lg border-[0.5px] border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-5 sm:px-5 sm:py-6 shadow-xs">
                   <div className="mb-5 flex items-center justify-between">
                     <h3 className="text-[15px] font-semibold text-[var(--text-default)]">
@@ -1010,38 +1284,62 @@ export function SettingsDialog({
                           Last changed 42 days ago.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setChangingPassword((v) => !v)}
-                        className="inline-flex h-9 w-full sm:w-auto items-center justify-center rounded-md bg-[var(--state-soft)] px-3 text-sm font-medium text-[var(--text-default)] hover:bg-[var(--state-soft-hover)] cursor-pointer"
+                      <TactileButton
+                        variant="soft"
+                        size="md"
+                        onClick={() => {
+                          setChangingPassword((v) => !v);
+                          setPasswordError(null);
+                          setNewPassword('');
+                        }}
+                        className="w-full sm:w-auto"
                       >
                         {changingPassword ? 'Cancel' : 'Change password'}
-                      </button>
+                      </TactileButton>
                     </div>
 
                     {changingPassword && (
                       <form
+                        noValidate
                         onSubmit={(e) => {
                           e.preventDefault();
+                          if (newPassword.trim().length < 8) {
+                            setPasswordError('Password must be at least 8 characters.');
+                            return;
+                          }
+                          setPasswordError(null);
+                          setNewPassword('');
                           setChangingPassword(false);
                           setPasswordSaved(true);
                           window.setTimeout(() => setPasswordSaved(false), 2000);
                         }}
-                        className="flex flex-col sm:flex-row gap-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3"
+                        className="space-y-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3"
                       >
-                        <input
-                          type="password"
-                          required
-                          placeholder="New password"
-                          aria-label="New password"
-                          className="h-9 flex-1 rounded-md border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-default)] focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          className="h-9 rounded-md bg-[var(--state-primary)] px-3 text-sm font-medium text-[var(--text-inverted)] hover:bg-[var(--state-primary-hover)] cursor-pointer"
-                        >
-                          Save password
-                        </button>
+                        <div className="flex flex-col sm:flex-row gap-2.5">
+                          <input
+                            type="password"
+                            value={newPassword}
+                            onChange={(e) => {
+                              setNewPassword(e.target.value);
+                              setPasswordError(null);
+                            }}
+                            placeholder="New password (min. 8 characters)"
+                            aria-label="New password"
+                            className="h-9 flex-1 rounded-md border border-[var(--border-darker)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-default)] focus:outline-none"
+                          />
+                          <TactileButton
+                            type="submit"
+                            variant="primary"
+                            size="md"
+                          >
+                            Save password
+                          </TactileButton>
+                        </div>
+                        {passwordError && (
+                          <p role="alert" className="text-xs text-[#dc2626] dark:text-[#f87171]">
+                            {passwordError}
+                          </p>
+                        )}
                       </form>
                     )}
 
@@ -1245,43 +1543,47 @@ export function SettingsDialog({
                         </span>
                       ) : confirmClearChats ? (
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
+                          <TactileButton
+                            variant="soft"
+                            size="sm"
                             onClick={() => setConfirmClearChats(false)}
-                            className="h-9 rounded-md bg-[var(--state-soft)] px-3 text-xs font-medium text-[var(--text-default)] cursor-pointer"
                           >
                             Cancel
-                          </button>
-                          <button
-                            type="button"
+                          </TactileButton>
+                          <TactileButton
+                            variant="danger"
+                            size="sm"
                             onClick={() => {
                               onClearAllChats();
                               setConfirmClearChats(false);
                               setChatsCleared(true);
                               window.setTimeout(() => setChatsCleared(false), 2500);
                             }}
-                            className="h-9 rounded-md bg-[#dc2626] px-3 text-xs font-medium text-white hover:bg-[#b91c1c] cursor-pointer"
                           >
                             Confirm clear
-                          </button>
+                          </TactileButton>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <TactileButton
+                          variant="danger"
+                          size="md"
                           onClick={() => setConfirmClearChats(true)}
-                          className="inline-flex h-9 w-full sm:w-auto shrink-0 items-center justify-center rounded-md bg-[#dc2626] px-3 text-sm font-medium text-white hover:bg-[#b91c1c] cursor-pointer"
+                          className="w-full sm:w-auto"
                         >
                           Clear history
-                        </button>
+                        </TactileButton>
                       )}
                     </div>
                   </div>
                 </div>
               </div>
             )}
+            </motion.div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+    )}
+    </AnimatePresence>
   );
 }

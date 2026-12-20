@@ -4,28 +4,35 @@ import {
   ArrowDown,
   ArrowUp,
   ChevronDown,
+  ChevronRight,
   CircleHelp,
   Clock,
   Filter,
   Folder,
   FolderPlus,
+  Laptop,
+  Moon,
   MoreVertical,
   PanelLeft,
   Pencil,
   Pin,
   Plus,
   Search,
+  Settings,
+  SquarePen,
+  Sun,
+  Terminal,
   Trash2,
   X,
-} from 'lucide-react';
+} from '../PixelIcons';
 import {
   ChatThread,
   NavView,
   ProjectItem,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
-  SurfaceMode,
   clampSidebarWidth,
+  getInitials,
 } from '../../data/workspaceData';
 import {
   AppsGridIcon,
@@ -34,7 +41,13 @@ import {
 } from '../SoodohIcons';
 import { AccountMenu, ThemePreference, type ExploreRouteLink } from './AccountMenu';
 import type { SettingsTabId, UserProfile } from './SettingsDialog';
-import { getInitials } from './SettingsDialog';
+import { getTactileButtonClassName } from '../ui/TactileButton';
+import {
+  DropdownMenu,
+  DropdownMenuDivider,
+  DropdownMenuItem,
+  DropdownMenuLink,
+} from '../ui/DropdownMenu';
 
 interface SidebarProps {
   width: number;
@@ -43,8 +56,6 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  surface: SurfaceMode;
-  onSurfaceChange: (surface: SurfaceMode) => void;
   activeView: NavView;
   onSelectView: (view: NavView) => void;
   activeThreadId: string | null;
@@ -76,7 +87,7 @@ interface SidebarProps {
   exploreLinks?: ExploreRouteLink[];
 }
 
-const WORK_CONTEXT_SUBITEMS: { id: NavView; label: string }[] = [
+const CONTEXT_SUBITEMS: { id: NavView; label: string }[] = [
   { id: 'skills', label: 'Skills' },
   { id: 'agents', label: 'Agents' },
   { id: 'knowledge', label: 'Knowledge' },
@@ -85,21 +96,13 @@ const WORK_CONTEXT_SUBITEMS: { id: NavView; label: string }[] = [
   { id: 'instructions', label: 'Instructions' },
 ];
 
-const CODE_CONTEXT_SUBITEMS: { id: NavView; label: string }[] = [
-  { id: 'skills', label: 'Skills' },
-  { id: 'agents', label: 'Agents' },
-  { id: 'connectors', label: 'Connectors' },
-];
-
-export function Sidebar({
+export const Sidebar = React.memo(function Sidebar({
   width,
   onWidthChange,
   collapsed,
   onToggleCollapse,
   mobileOpen,
   onCloseMobile,
-  surface,
-  onSurfaceChange,
   activeView,
   onSelectView,
   activeThreadId,
@@ -130,13 +133,13 @@ export function Sidebar({
   onLogOut,
   exploreLinks,
 }: SidebarProps) {
-  const contextSubitems = surface === 'code' ? CODE_CONTEXT_SUBITEMS : WORK_CONTEXT_SUBITEMS;
-  const activeContextIndex = contextSubitems.findIndex((item) => item.id === activeView);
+  const activeContextIndex = CONTEXT_SUBITEMS.findIndex((item) => item.id === activeView);
   const isContextSubActive = activeContextIndex >= 0;
   const [contextExpanded, setContextExpanded] = useState(isContextSubActive);
   const [projectsExpanded, setProjectsExpanded] = useState(true);
   const [chatsExpanded, setChatsExpanded] = useState(true);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [mobileAccountMenuOpen, setMobileAccountMenuOpen] = useState(false);
   const [openThreadMenu, setOpenThreadMenu] = useState<{
     id: string;
     top: number;
@@ -153,39 +156,129 @@ export function Sidebar({
   const [projectRenameDraft, setProjectRenameDraft] = useState('');
   const [addingProject, setAddingProject] = useState(false);
   const [projectDraft, setProjectDraft] = useState('');
+  const [projectDraftError, setProjectDraftError] = useState<string | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [helpNoticeOpen, setHelpNoticeOpen] = useState(false);
+  const [mobileMoreContextOpen, setMobileMoreContextOpen] = useState(isContextSubActive);
 
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const mobileAccountMenuRef = useRef<HTMLDivElement>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressTriggeredRef = useRef(false);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressOriginRef.current = null;
+  };
+
+  useEffect(() => () => clearLongPress(), []);
+
+  const openThreadMenuAt = (threadId: string, clientX: number, clientY: number) => {
+    setOpenProjectMenu(null);
+    const menuWidth = 224;
+    const menuHeight = 148;
+    const left = Math.max(12, Math.min(clientX - 12, window.innerWidth - menuWidth - 12));
+    const top = Math.max(12, Math.min(clientY + 6, window.innerHeight - menuHeight - 12));
+    setOpenThreadMenu({ id: threadId, top, left });
+  };
+
+  const handleThreadPointerDown = (
+    threadId: string,
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    longPressTriggeredRef.current = false;
+    clearLongPress();
+    const { clientX, clientY } = e;
+    longPressOriginRef.current = { x: clientX, y: clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      longPressTimerRef.current = null;
+      try {
+        navigator.vibrate?.(12);
+      } catch {
+        // Ignore unsupported vibration API
+      }
+      openThreadMenuAt(threadId, clientX, clientY);
+    }, 420);
+  };
+
+  const handleThreadPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const origin = longPressOriginRef.current;
+    if (!origin) return;
+    if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 8) {
+      clearLongPress();
+    }
+  };
 
   useEffect(() => {
     if (isContextSubActive) {
       setContextExpanded(true);
+      setMobileMoreContextOpen(true);
     }
   }, [isContextSubActive]);
 
-  // Close floating menus whenever sidebar collapses or mobile drawer closes
+  // Close desktop floating menus when sidebar collapses
   useEffect(() => {
-    if (collapsed || !mobileOpen) {
+    if (collapsed) {
       setAccountMenuOpen(false);
       setOpenThreadMenu(null);
       setOpenProjectMenu(null);
       setHelpNoticeOpen(false);
     }
-  }, [collapsed, mobileOpen]);
+  }, [collapsed]);
 
-  // Close popovers on outside click
+  // Close mobile drawer menus when drawer closes
   useEffect(() => {
-    function handleOutsideClick(e: MouseEvent) {
-      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
-        setAccountMenuOpen(false);
-      }
+    if (!mobileOpen) {
+      setMobileAccountMenuOpen(false);
       setOpenThreadMenu(null);
       setOpenProjectMenu(null);
+      setHelpNoticeOpen(false);
+    }
+  }, [mobileOpen]);
+
+  // Close popovers on outside click or Escape (only attach listeners while a menu is open)
+  const anyMenuOpen =
+    accountMenuOpen ||
+    mobileAccountMenuOpen ||
+    openThreadMenu !== null ||
+    openProjectMenu !== null ||
+    helpNoticeOpen;
+
+  useEffect(() => {
+    if (!anyMenuOpen) return undefined;
+    function handleOutsideClick(e: MouseEvent) {
+      const target = e.target as Node;
+      if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
+        setAccountMenuOpen(false);
+      }
+      if (mobileAccountMenuRef.current && !mobileAccountMenuRef.current.contains(target)) {
+        setMobileAccountMenuOpen(false);
+      }
+      setOpenThreadMenu((prev) => (prev ? null : prev));
+      setOpenProjectMenu((prev) => (prev ? null : prev));
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setMobileAccountMenuOpen(false);
+        setOpenThreadMenu(null);
+        setOpenProjectMenu(null);
+        setHelpNoticeOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [anyMenuOpen]);
 
   // Drag resize sidebar width
   useEffect(() => {
@@ -207,9 +300,13 @@ export function Sidebar({
   const handleProjectSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = projectDraft.trim();
-    if (!cleaned) return;
+    if (!cleaned) {
+      setProjectDraftError('Enter a project name.');
+      return;
+    }
     onCreateProject(cleaned);
     setProjectDraft('');
+    setProjectDraftError(null);
     setAddingProject(false);
   };
 
@@ -241,7 +338,7 @@ export function Sidebar({
     : null;
 
   const sidebarInner = (
-    <div className="flex h-full w-full flex-col bg-[var(--bg-sidebar)] text-[var(--text-default)] select-none">
+    <div className="relative flex h-full w-full flex-col bg-[var(--bg-sidebar)] text-[var(--text-default)] select-none">
       {/* Top Content Area */}
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
         {/* Header Bar: Static Soodoh brand title + Search + Collapse */}
@@ -295,48 +392,8 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* Work / Code Segmented Surface Switcher */}
-        <div className="px-3.5">
-          <div
-            role="tablist"
-            aria-label="Workspace surface"
-            aria-orientation="horizontal"
-            className="relative grid grid-cols-2 h-9 w-full rounded-md bg-[var(--bg-sidebar-subtle)] p-0.5 gap-1"
-          >
-            {/* Pure container-relative GPU pill: glides cleanly on Work/Code switch and never drifts on collapse/expand or resize */}
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-4px)] rounded-[5px] bg-[var(--bg-sidebar-tabs)] soodoh-segmented-active transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-                surface === 'code' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
-              }`}
-            />
-            {(['work', 'code'] as const).map((tabId) => {
-              const selected = surface === tabId;
-              return (
-                <button
-                  key={tabId}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    onSurfaceChange(tabId);
-                    if (activeView !== 'chat') onSelectView('chat');
-                  }}
-                  className={`relative z-10 flex items-center justify-center rounded-[5px] px-2.5 py-1 text-[13.5px] font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] ${
-                    selected
-                      ? 'text-[var(--text-default)]'
-                      : 'text-[var(--text-subtle)] hover:text-[var(--text-default)]'
-                  }`}
-                >
-                  {tabId === 'work' ? 'Work' : 'Code'}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Primary Navigation + Scrollable Projects & Chats */}
-        <div className="min-h-0 flex-1 pt-2.5 flex flex-col overflow-hidden">
+        <div className="min-h-0 flex-1 pt-1 flex flex-col overflow-hidden">
           <div className="flex flex-1 min-h-0 flex-col gap-4">
             {/* Primary Nav Items */}
             <nav aria-label="Primary navigation" className="shrink-0 px-3.5">
@@ -358,34 +415,30 @@ export function Sidebar({
                     <span className="flex size-4 shrink-0 items-center justify-center me-3 text-[var(--text-default)]">
                       <Plus className="size-[15px] stroke-[1.75]" />
                     </span>
-                    <span className="truncate leading-5">
-                      {surface === 'code' ? 'New Session' : 'New Chat'}
-                    </span>
+                    <span className="truncate leading-5">New Chat</span>
                   </button>
                 </li>
 
-                {surface === 'work' && (
-                  <li>
-                    <button
-                      type="button"
-                      aria-current={activeView === 'apps' ? 'page' : undefined}
-                      onClick={() => {
-                        onSelectView('apps');
-                        onCloseMobile();
-                      }}
-                      className={`flex h-8 w-full items-center rounded-md ps-2.5 pe-1.5 text-left text-[13.5px] font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] ${
-                        activeView === 'apps'
-                          ? 'bg-[var(--state-soft)] text-[var(--text-default)]'
-                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
-                      }`}
-                    >
-                      <span className="flex size-4 shrink-0 items-center justify-center me-3 text-[var(--text-default)]">
-                        <AppsGridIcon className="size-[15px]" />
-                      </span>
-                      <span className="truncate leading-5">Apps</span>
-                    </button>
-                  </li>
-                )}
+                <li>
+                  <button
+                    type="button"
+                    aria-current={activeView === 'apps' ? 'page' : undefined}
+                    onClick={() => {
+                      onSelectView('apps');
+                      onCloseMobile();
+                    }}
+                    className={`flex h-8 w-full items-center rounded-md ps-2.5 pe-1.5 text-left text-[13.5px] font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] ${
+                      activeView === 'apps'
+                        ? 'bg-[var(--state-soft)] text-[var(--text-default)]'
+                        : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                    }`}
+                  >
+                    <span className="flex size-4 shrink-0 items-center justify-center me-3 text-[var(--text-default)]">
+                      <AppsGridIcon className="size-[15px]" />
+                    </span>
+                    <span className="truncate leading-5">Apps</span>
+                  </button>
+                </li>
 
                 {/* Expandable Context Accordion */}
                 <li>
@@ -410,7 +463,7 @@ export function Sidebar({
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }}
                         className="overflow-hidden"
                       >
                         <ul className="relative m-0 flex w-full list-none flex-col gap-0.5 p-0 py-0.5">
@@ -438,7 +491,7 @@ export function Sidebar({
                             </>
                           )}
 
-                          {contextSubitems.map((sub) => {
+                          {CONTEXT_SUBITEMS.map((sub) => {
                             const isSubActive = activeView === sub.id;
                             return (
                               <li key={sub.id} className="relative">
@@ -466,49 +519,26 @@ export function Sidebar({
                   </AnimatePresence>
                 </li>
 
-                {surface === 'code' ? (
-                  <li>
-                    <button
-                      type="button"
-                      aria-current={activeView === 'extensions' ? 'page' : undefined}
-                      onClick={() => {
-                        onSelectView('extensions');
-                        onCloseMobile();
-                      }}
-                      className={`flex h-8 w-full items-center rounded-md ps-2.5 pe-1.5 text-left text-[13.5px] font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] ${
-                        activeView === 'extensions'
-                          ? 'bg-[var(--state-soft)] text-[var(--text-default)]'
-                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
-                      }`}
-                    >
-                      <span className="flex size-4 shrink-0 items-center justify-center me-3 text-[var(--text-default)]">
-                        <AppsGridIcon className="size-[15px]" />
-                      </span>
-                      <span className="truncate leading-5">Extensions</span>
-                    </button>
-                  </li>
-                ) : (
-                  <li>
-                    <button
-                      type="button"
-                      aria-current={activeView === 'scheduled' ? 'page' : undefined}
-                      onClick={() => {
-                        onSelectView('scheduled');
-                        onCloseMobile();
-                      }}
-                      className={`flex h-8 w-full items-center rounded-md ps-2.5 pe-1.5 text-left text-[13.5px] font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] ${
-                        activeView === 'scheduled'
-                          ? 'bg-[var(--state-soft)] text-[var(--text-default)]'
-                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
-                      }`}
-                    >
-                      <span className="flex size-4 shrink-0 items-center justify-center me-3 text-[var(--text-default)]">
-                        <Clock className="size-[15px] stroke-[1.75]" />
-                      </span>
-                      <span className="truncate leading-5">Scheduled</span>
-                    </button>
-                  </li>
-                )}
+                <li>
+                  <button
+                    type="button"
+                    aria-current={activeView === 'scheduled' ? 'page' : undefined}
+                    onClick={() => {
+                      onSelectView('scheduled');
+                      onCloseMobile();
+                    }}
+                    className={`flex h-8 w-full items-center rounded-md ps-2.5 pe-1.5 text-left text-[13.5px] font-normal transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] ${
+                      activeView === 'scheduled'
+                        ? 'bg-[var(--state-soft)] text-[var(--text-default)]'
+                        : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                    }`}
+                  >
+                    <span className="flex size-4 shrink-0 items-center justify-center me-3 text-[var(--text-default)]">
+                      <Clock className="size-[15px] stroke-[1.75]" />
+                    </span>
+                    <span className="truncate leading-5">Scheduled</span>
+                  </button>
+                </li>
               </ul>
             </nav>
 
@@ -532,7 +562,7 @@ export function Sidebar({
                     >
                       <span>Projects</span>
                       <ChevronDown
-                        className={`size-3 text-[var(--text-muted)] transition-all duration-150 ${
+                        className={`size-3 text-[var(--text-muted)] transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                           projectsExpanded
                             ? 'opacity-0 group-hover/proj:opacity-100 group-focus-within/proj:opacity-100'
                             : '-rotate-90 opacity-0 group-hover/proj:opacity-100 group-focus-within/proj:opacity-100'
@@ -556,17 +586,21 @@ export function Sidebar({
                   </div>
 
                   {addingProject && (
-                    <form onSubmit={handleProjectSubmit} className="px-1.5 pb-1.5 pt-0.5">
+                    <form noValidate onSubmit={handleProjectSubmit} className="px-1.5 pb-1.5 pt-0.5">
                       <div className="flex items-center gap-1.5 rounded-md border border-[var(--border-darker)] bg-[var(--bg-input)] px-2 py-1">
                         <FolderPlus className="size-3.5 text-[var(--text-muted)] shrink-0" />
                         <input
                           type="text"
                           value={projectDraft}
-                          onChange={(e) => setProjectDraft(e.target.value)}
+                          onChange={(e) => {
+                            setProjectDraft(e.target.value);
+                            setProjectDraftError(null);
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === 'Escape') {
                               setAddingProject(false);
                               setProjectDraft('');
+                              setProjectDraftError(null);
                             }
                           }}
                           placeholder="Project name..."
@@ -582,6 +616,11 @@ export function Sidebar({
                           Add
                         </button>
                       </div>
+                      {projectDraftError && (
+                        <p role="alert" className="mt-1 px-1 text-[11px] text-[#dc2626] dark:text-[#f87171]">
+                          {projectDraftError}
+                        </p>
+                      )}
                     </form>
                   )}
 
@@ -700,9 +739,9 @@ export function Sidebar({
                       onClick={() => setChatsExpanded((v) => !v)}
                       className="flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-default)] cursor-pointer focus-visible:outline-none"
                     >
-                      <span>{surface === 'code' ? 'Sessions' : 'Chats'}</span>
+                      <span>Chats</span>
                       <ChevronDown
-                        className={`size-3 text-[var(--text-muted)] transition-all duration-150 ${
+                        className={`size-3 text-[var(--text-muted)] transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                           chatsExpanded
                             ? 'opacity-0 group-hover/chats:opacity-100 group-focus-within/chats:opacity-100'
                             : '-rotate-90 opacity-0 group-hover/chats:opacity-100 group-focus-within/chats:opacity-100'
@@ -716,25 +755,23 @@ export function Sidebar({
                           : 'opacity-0 group-hover/chats:opacity-100 focus-within:opacity-100'
                       }`}
                     >
-                      {surface === 'work' && (
-                        <button
-                          type="button"
-                          aria-label={pinnedOnly ? 'Show all chats' : 'Filter pinned chats'}
-                          title={pinnedOnly ? 'Showing pinned only' : 'Filter pinned chats'}
-                          onClick={onTogglePinnedOnly}
-                          className={`flex size-5 items-center justify-center rounded-sm transition-colors cursor-pointer ${
-                            pinnedOnly
-                              ? 'bg-[#fa500f]/12 text-[#fa500f]'
-                              : 'text-[var(--text-muted)] hover:bg-[var(--state-ghost-hover)] hover:text-[var(--text-default)]'
-                          }`}
-                        >
-                          <Filter className="size-3" />
-                        </button>
-                      )}
                       <button
                         type="button"
-                        aria-label={surface === 'code' ? 'New Session from section' : 'New Chat from section'}
-                        title={surface === 'code' ? 'New Session' : 'New Chat'}
+                        aria-label={pinnedOnly ? 'Show all chats' : 'Filter pinned chats'}
+                        title={pinnedOnly ? 'Showing pinned only' : 'Filter pinned chats'}
+                        onClick={onTogglePinnedOnly}
+                        className={`flex size-5 items-center justify-center rounded-sm transition-colors cursor-pointer ${
+                          pinnedOnly
+                            ? 'bg-[#fa500f]/12 text-[#fa500f]'
+                            : 'text-[var(--text-muted)] hover:bg-[var(--state-ghost-hover)] hover:text-[var(--text-default)]'
+                        }`}
+                      >
+                        <Filter className="size-3" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="New Chat from section"
+                        title="New Chat"
                         onClick={() => {
                           onNewChat();
                           onCloseMobile();
@@ -797,11 +834,25 @@ export function Sidebar({
                                   >
                                     <button
                                       type="button"
+                                      onPointerDown={(e) => handleThreadPointerDown(thread.id, e)}
+                                      onPointerMove={handleThreadPointerMove}
+                                      onPointerUp={clearLongPress}
+                                      onPointerCancel={clearLongPress}
+                                      onPointerLeave={clearLongPress}
+                                      onContextMenu={(e) => {
+                                        e.preventDefault();
+                                        clearLongPress();
+                                        openThreadMenuAt(thread.id, e.clientX, e.clientY);
+                                      }}
                                       onClick={() => {
+                                        if (longPressTriggeredRef.current) {
+                                          longPressTriggeredRef.current = false;
+                                          return;
+                                        }
                                         onSelectThread(thread.id);
                                         onCloseMobile();
                                       }}
-                                      className="flex-1 min-w-0 truncate text-left text-[13.5px] leading-5 font-normal cursor-pointer focus-visible:outline-none"
+                                      className="flex-1 min-w-0 truncate text-left text-[13.5px] leading-5 font-normal cursor-pointer focus-visible:outline-none select-none [-webkit-touch-callout:none]"
                                     >
                                       {thread.title}
                                     </button>
@@ -885,15 +936,21 @@ export function Sidebar({
             aria-label="Open account menu"
             aria-haspopup="menu"
             aria-expanded={accountMenuOpen}
+            data-popup-trigger=""
+            data-state={accountMenuOpen ? 'open' : 'closed'}
             onClick={() => setAccountMenuOpen((v) => !v)}
-            className="flex min-h-11 w-full items-center justify-start gap-3 overflow-hidden rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[var(--state-ghost-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] cursor-pointer"
+            className={`apple-press-soft flex min-h-11 w-full items-center justify-start gap-3 overflow-hidden rounded-[8px] px-2 py-1.5 text-left transition-colors duration-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--border-darker)] cursor-pointer ${
+              accountMenuOpen
+                ? 'bg-[var(--bg-state-ghost-press)]'
+                : 'hover:bg-[var(--state-ghost-hover)]'
+            }`}
           >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--secondary-200)] text-xs font-semibold text-[var(--text-subtle)] dark:text-[#b4b4b8]">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--secondary-200)] text-xs font-semibold text-[var(--text-subtle)] dark:text-[#b4b4b8]">
               {getInitials(profile.firstName, profile.lastName)}
             </div>
             <div className="grid flex-1 min-w-0 content-center text-left leading-tight">
               <span className="truncate text-[13.5px] font-medium text-[var(--text-default)]">
-                {`${profile.firstName} ${profile.lastName}`.trim() || 'Yashraj Mangnale'}
+                {`${profile.firstName} ${profile.lastName}`.trim() || 'Soodoh User'}
               </span>
               <span className="truncate text-xs text-[var(--text-muted)] mt-0.5">
                 {activeWorkspace}
@@ -935,34 +992,30 @@ export function Sidebar({
             <span>Help Center</span>
           </button>
 
-          {helpNoticeOpen && (
-            <div
-              role="menu"
-              aria-label="Help Center options"
-              className="animate-soodoh-fade absolute bottom-[calc(100%+8px)] left-0 right-0 z-50 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] p-1.5 shadow-xl"
-            >
-              <a
-                href="https://help.soodoh.ai"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setHelpNoticeOpen(false)}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-default)] hover:bg-[var(--bg-subtle)]"
+          <AnimatePresence>
+            {helpNoticeOpen && (
+              <DropdownMenu
+                key="sidebar-help-menu"
+                transformOrigin="bottom center"
+                aria-label="Help Center options"
+                className="absolute bottom-[calc(100%+8px)] left-0 right-0 z-50"
               >
-                <span>Documentation &amp; Guides</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setHelpNoticeOpen(false);
-                  onCloseMobile();
-                  onOpenSettings('preferences');
-                }}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[var(--text-default)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-              >
-                <span>Workspace Settings</span>
-              </button>
-            </div>
-          )}
+                <DropdownMenuLink
+                  href="https://soodoh.ai/help"
+                  label="Documentation & Guides"
+                  onClick={() => setHelpNoticeOpen(false)}
+                />
+                <DropdownMenuItem
+                  label="Workspace Settings"
+                  onClick={() => {
+                    setHelpNoticeOpen(false);
+                    onCloseMobile();
+                    onOpenSettings('preferences');
+                  }}
+                />
+              </DropdownMenu>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </div>
@@ -1020,7 +1073,7 @@ export function Sidebar({
         </aside>
       </div>
 
-      {/* Mobile Offcanvas Drawer Overlay (smooth slide + backdrop fade) */}
+      {/* Mobile Offcanvas Drawer Overlay */}
       <AnimatePresence>
         {mobileOpen && (
           <div className="fixed inset-0 z-50 flex md:hidden">
@@ -1029,8 +1082,8 @@ export function Sidebar({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="fixed inset-0 bg-black/55 backdrop-blur-[1px]"
+              transition={{ duration: 0.12, ease: 'easeOut' }}
+              className="fixed inset-0 bg-black/45"
               onClick={onCloseMobile}
               aria-hidden="true"
             />
@@ -1040,137 +1093,531 @@ export function Sidebar({
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 flex h-dvh w-[240px] max-w-[82vw] flex-col border-r border-[var(--border-default)] bg-[var(--bg-sidebar)] shadow-2xl will-change-transform"
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 flex h-dvh w-[84vw] max-w-[320px] flex-col border-r border-[var(--border-default)] bg-[var(--bg-sidebar)] shadow-2xl will-change-transform"
             >
-              {sidebarInner}
+              {/* Static Brand Header + Search + Close */}
+              <div className="flex shrink-0 items-center justify-between px-4 pt-4 pb-2.5">
+                <div className="flex items-center gap-2.5 select-none ps-1">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-[6px] bg-[#fa500f]">
+                    <SoodohMark className="w-[13px] h-[16px] text-white" />
+                  </span>
+                  <span className="text-[21px] leading-none font-semibold tracking-[-0.025em] text-[var(--text-default)]">
+                    soodoh
+                  </span>
+                </div>
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    aria-label="Search chats"
+                    onClick={() => {
+                      onCloseMobile();
+                      onOpenSearch();
+                    }}
+                    className="apple-press flex size-9 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--state-soft)] hover:text-[var(--text-default)] cursor-pointer"
+                  >
+                    <Search className="size-[17px]" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close sidebar"
+                    onClick={onCloseMobile}
+                    className="apple-press flex size-9 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--state-soft)] hover:text-[var(--text-default)] cursor-pointer"
+                  >
+                    <X className="size-[17px]" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Recents & More Lists */}
+              <div className="relative flex-1 min-h-0 flex flex-col">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pt-1.5 pb-6 soodoh-scrollbar">
+                {/* Recents Section */}
+                <div>
+                  <div className="mb-1 px-2.5 text-[12px] font-medium text-[var(--text-muted)]">
+                    Recents
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    {threads.length === 0 ? (
+                      <p className="px-2.5 py-2 text-[13.5px] text-[var(--text-muted)]">
+                        No recent chats yet
+                      </p>
+                    ) : (
+                      threads.slice(0, 6).map((thread) => {
+                        const isActive = activeView === 'chat' && activeThreadId === thread.id;
+                        const isRenaming = renamingThreadId === thread.id;
+                        const isMenuOpen = openThreadMenu?.id === thread.id;
+
+                        if (isRenaming) {
+                          return (
+                            <form
+                              key={thread.id}
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                commitRename(thread.id);
+                              }}
+                              className="px-1 py-0.5"
+                            >
+                              <input
+                                type="text"
+                                value={renameDraft}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                onBlur={() => commitRename(thread.id)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    setRenamingThreadId(null);
+                                    setRenameDraft('');
+                                  }
+                                }}
+                                autoFocus
+                                aria-label="Rename chat"
+                                className="h-9 w-full rounded-xl border border-[var(--border-darker)] bg-[var(--bg-input)] px-2.5 text-[14.5px] text-[var(--text-default)] focus:outline-none focus:ring-2 focus:ring-[#fa500f]/25"
+                              />
+                            </form>
+                          );
+                        }
+
+                        return (
+                          <button
+                            key={thread.id}
+                            type="button"
+                            data-mobile-chat-item={thread.id}
+                            onPointerDown={(e) => handleThreadPointerDown(thread.id, e)}
+                            onPointerMove={handleThreadPointerMove}
+                            onPointerUp={clearLongPress}
+                            onPointerCancel={clearLongPress}
+                            onPointerLeave={clearLongPress}
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              clearLongPress();
+                              openThreadMenuAt(thread.id, e.clientX, e.clientY);
+                            }}
+                            onClick={() => {
+                              if (longPressTriggeredRef.current) {
+                                longPressTriggeredRef.current = false;
+                                return;
+                              }
+                              onSelectThread(thread.id);
+                              onCloseMobile();
+                            }}
+                            className={`apple-press-soft flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-1.5 text-left cursor-pointer select-none [-webkit-touch-callout:none] ${
+                              isActive || isMenuOpen
+                                ? 'bg-[var(--state-soft)] text-[var(--text-default)] font-medium'
+                                : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                            }`}
+                          >
+                            <span className="truncate text-[14.5px] leading-[21px]">
+                              {thread.title}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {thread.pinned && (
+                                <Pin className="size-3.5 text-[#fa500f]" aria-label="Pinned" />
+                              )}
+                              {thread.projectId && (
+                                <Folder className="size-4 text-[var(--text-muted)]" />
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCloseMobile();
+                        onOpenSearch();
+                      }}
+                      className="apple-press-soft mt-0.5 flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[13.5px] text-[var(--text-muted)] hover:bg-[var(--state-ghost-hover)] hover:text-[var(--text-default)] cursor-pointer"
+                    >
+                      <span>View all</span>
+                      <ChevronRight className="size-4 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* More Section — houses every destination and setting from the removed bottom navbar */}
+                <div className="mt-4">
+                  <div className="mb-1 px-2.5 text-[12px] font-medium text-[var(--text-muted)]">
+                    More
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <button
+                      type="button"
+                      aria-current={activeView === 'projects-hub' || activeView === 'project' ? 'page' : undefined}
+                      onClick={() => {
+                        onSelectView('projects-hub');
+                        onCloseMobile();
+                      }}
+                      className={`apple-press-soft flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[14px] cursor-pointer ${
+                        activeView === 'projects-hub' || activeView === 'project'
+                          ? 'bg-[var(--state-soft)] text-[var(--text-default)] font-medium'
+                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                      }`}
+                    >
+                      <Folder className="size-[17px] shrink-0 text-[var(--text-subtle)]" />
+                      <span className="flex-1 truncate">Projects</span>
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                        {projects.length}
+                      </span>
+                    </button>
+
+                    {/* Expandable Context Group */}
+                    <div>
+                      <button
+                        type="button"
+                        aria-expanded={mobileMoreContextOpen}
+                        onClick={() => setMobileMoreContextOpen((prev) => !prev)}
+                        className={`apple-press-soft flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[14px] cursor-pointer ${
+                          activeView === 'context-hub' || isContextSubActive
+                            ? 'text-[var(--text-default)] font-medium'
+                            : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                        }`}
+                      >
+                        <ContextNodesIcon className="size-[17px] shrink-0 text-[var(--text-subtle)]" />
+                        <span className="flex-1 truncate">Context</span>
+                        <ChevronDown
+                          className={`size-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                            mobileMoreContextOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {mobileMoreContextOpen && (
+                          <motion.div
+                            key="mob-more-context-list"
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }}
+                            className="overflow-hidden"
+                          >
+                            <ul className="relative m-0 flex list-none flex-col gap-0.5 py-0.5">
+                              <li aria-hidden="true" className="pointer-events-none absolute inset-y-1 start-[18px] z-10 w-px bg-[var(--basic-gray-alpha-4)]" />
+                              {CONTEXT_SUBITEMS.map((sub) => {
+                                const isSubActive = activeView === sub.id;
+                                return (
+                                  <li key={`mob-ctx-${sub.id}`} className="relative">
+                                    {isSubActive && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute start-[18px] top-1/2 z-20 h-[56%] w-[1.5px] -translate-y-1/2 rounded-full bg-[#fa500f]"
+                                      />
+                                    )}
+                                    <button
+                                      type="button"
+                                      aria-current={isSubActive ? 'page' : undefined}
+                                      onClick={() => {
+                                        onSelectView(sub.id);
+                                        onCloseMobile();
+                                      }}
+                                      className={`apple-press-soft flex h-8 w-full items-center rounded-xl pe-3 ps-9 text-left text-[13.5px] cursor-pointer ${
+                                        isSubActive
+                                          ? 'bg-[var(--state-soft)] text-[var(--text-default)] font-medium'
+                                          : 'text-[var(--text-subtle)] hover:bg-[var(--state-ghost-hover)] hover:text-[var(--text-default)]'
+                                      }`}
+                                    >
+                                      <span className="truncate">{sub.label}</span>
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-current={activeView === 'apps' ? 'page' : undefined}
+                      onClick={() => {
+                        onSelectView('apps');
+                        onCloseMobile();
+                      }}
+                      className={`apple-press-soft flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[14px] cursor-pointer ${
+                        activeView === 'apps'
+                          ? 'bg-[var(--state-soft)] text-[var(--text-default)] font-medium'
+                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                      }`}
+                    >
+                      <AppsGridIcon className="size-[17px] shrink-0 text-[var(--text-subtle)]" />
+                      <span className="flex-1 truncate">Apps</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-current={activeView === 'scheduled' ? 'page' : undefined}
+                      onClick={() => {
+                        onSelectView('scheduled');
+                        onCloseMobile();
+                      }}
+                      className={`apple-press-soft flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[14px] cursor-pointer ${
+                        activeView === 'scheduled'
+                          ? 'bg-[var(--state-soft)] text-[var(--text-default)] font-medium'
+                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                      }`}
+                    >
+                      <Clock className="size-[17px] shrink-0 text-[var(--text-subtle)]" />
+                      <span className="flex-1 truncate">Scheduled</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-current={activeView === 'extensions' ? 'page' : undefined}
+                      onClick={() => {
+                        onSelectView('extensions');
+                        onCloseMobile();
+                      }}
+                      className={`apple-press-soft flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[14px] cursor-pointer ${
+                        activeView === 'extensions'
+                          ? 'bg-[var(--state-soft)] text-[var(--text-default)] font-medium'
+                          : 'text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)]'
+                      }`}
+                    >
+                      <Terminal className="size-[17px] shrink-0 text-[var(--text-subtle)]" />
+                      <span className="flex-1 truncate">Extensions</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCloseMobile();
+                        onOpenSettings('profile');
+                      }}
+                      className="apple-press-soft flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-[14px] text-[var(--text-default)] hover:bg-[var(--state-ghost-hover)] cursor-pointer"
+                    >
+                      <Settings className="size-[17px] shrink-0 text-[var(--text-subtle)]" />
+                      <span className="flex-1 truncate">Settings</span>
+                      <ChevronRight className="size-4 shrink-0 text-[var(--text-muted)]" />
+                    </button>
+                  </div>
+
+                  {/* Compact Light / Dark / System Theme Switcher tucked neatly inside More */}
+                  <div className="mt-3.5 px-1.5">
+                    <div className="mb-1.5 text-[12px] font-medium text-[var(--text-muted)]">
+                      Appearance
+                    </div>
+                    <div
+                      role="radiogroup"
+                      aria-label="Theme preference"
+                      className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-default)]/80 bg-[var(--bg-subtle)] p-1"
+                    >
+                      {(
+                        [
+                          { id: 'light', label: 'Light', Icon: Sun },
+                          { id: 'dark', label: 'Dark', Icon: Moon },
+                          { id: 'system', label: 'System', Icon: Laptop },
+                        ] as const
+                      ).map(({ id, label, Icon }) => {
+                        const active = theme === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => onThemeChange(id)}
+                            className={`apple-press flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs font-medium cursor-pointer ${
+                              active
+                                ? 'bg-[var(--bg-card)] text-[var(--text-default)] shadow-xs'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-default)]'
+                            }`}
+                          >
+                            <Icon className="size-3.5" />
+                            <span>{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-[var(--bg-sidebar)] to-transparent"
+              />
+              </div>
+
+              {/* Pinned Bottom Action Bar: Profile Account Menu Trigger (left) + New Chat (right) */}
+              <div className="relative flex shrink-0 items-center justify-between gap-2.5 border-t border-[var(--border-default)]/80 bg-[var(--bg-sidebar)] px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+                <div className="relative flex min-w-0 flex-1" ref={mobileAccountMenuRef}>
+                  <button
+                    type="button"
+                    aria-label="Open account menu"
+                    aria-haspopup="menu"
+                    aria-expanded={mobileAccountMenuOpen}
+                    data-popup-trigger=""
+                    data-state={mobileAccountMenuOpen ? 'open' : 'closed'}
+                    onClick={() => setMobileAccountMenuOpen((v) => !v)}
+                    className={`apple-press-soft flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-1.5 py-1 text-left transition-colors duration-75 cursor-pointer ${
+                      mobileAccountMenuOpen
+                        ? 'bg-[var(--bg-state-ghost-press)]'
+                        : 'hover:bg-[var(--state-ghost-hover)]'
+                    }`}
+                  >
+                    <div className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--secondary-200)] text-xs font-semibold text-[var(--text-subtle)] dark:text-[#b4b4b8]">
+                      {getInitials(profile.firstName, profile.lastName)}
+                    </div>
+                    <div className="grid min-w-0 flex-1 leading-tight">
+                      <span className="truncate text-[13.5px] font-medium text-[var(--text-default)]">
+                        {`${profile.firstName} ${profile.lastName}`.trim() || 'Soodoh User'}
+                      </span>
+                      <span className="mt-0.5 truncate text-[11.5px] text-[var(--text-muted)]">
+                        {activeWorkspace}
+                      </span>
+                    </div>
+                  </button>
+
+                  <AccountMenu
+                    open={mobileAccountMenuOpen}
+                    onClose={() => setMobileAccountMenuOpen(false)}
+                    profile={profile}
+                    activeOrganization={activeOrganization}
+                    onSelectOrganization={onSelectOrganization}
+                    activeWorkspace={activeWorkspace}
+                    onSelectWorkspace={onSelectWorkspace}
+                    theme={theme}
+                    onThemeChange={onThemeChange}
+                    onOpenSettings={(tab) => {
+                      setMobileAccountMenuOpen(false);
+                      onCloseMobile();
+                      onOpenSettings(tab);
+                    }}
+                    onLogOut={() => {
+                      setMobileAccountMenuOpen(false);
+                      onCloseMobile();
+                      onLogOut();
+                    }}
+                    exploreLinks={exploreLinks}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label="New chat"
+                  onClick={() => {
+                    setMobileAccountMenuOpen(false);
+                    onNewChat();
+                    onCloseMobile();
+                  }}
+                  className={getTactileButtonClassName({
+                    variant: 'primary',
+                    size: 'icon',
+                    className: 'size-10 rounded-[10px]',
+                  })}
+                >
+                  <SquarePen className="size-[19px]" />
+                </button>
+              </div>
             </motion.aside>
           </div>
         )}
       </AnimatePresence>
-      {/* Floating Project Context Menu (fixed so it overlaps sidebar edge cleanly like reference) */}
-      {openProjectMenu && activeMenuProject && (
-        <div
-          role="menu"
-          aria-label={`Project menu for ${activeMenuProject.name}`}
-          onMouseDown={(e) => e.stopPropagation()}
-          style={{ top: openProjectMenu.top, left: openProjectMenu.left }}
-          className="animate-soodoh-fade fixed z-[60] w-52 rounded-xl border border-[var(--border-darker)] bg-[var(--bg-card)] p-1 shadow-2xl"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setRenamingProjectId(activeMenuProject.id);
-              setProjectRenameDraft(activeMenuProject.name);
-              setOpenProjectMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[var(--state-ghost-hover)] cursor-pointer"
+      {/* Floating Project Context Menu (fixed so it overlaps sidebar edge cleanly) */}
+      <AnimatePresence>
+        {openProjectMenu && activeMenuProject && (
+          <DropdownMenu
+            key={`proj-menu-${activeMenuProject.id}`}
+            transformOrigin="top left"
+            aria-label={`Project menu for ${activeMenuProject.name}`}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{ top: openProjectMenu.top, left: openProjectMenu.left }}
+            className="fixed z-[60] w-56"
           >
-            <Pencil className="size-4 text-[var(--text-default)] stroke-[1.6]" />
-            <span>Rename</span>
-          </button>
+            <DropdownMenuItem
+              icon={<Pencil className="size-4" />}
+              label="Rename"
+              onClick={() => {
+                setRenamingProjectId(activeMenuProject.id);
+                setProjectRenameDraft(activeMenuProject.name);
+                setOpenProjectMenu(null);
+              }}
+            />
 
-          <div role="separator" className="-mx-1 my-1 h-px bg-[var(--border-darker)]/70" />
+            <DropdownMenuDivider />
 
-          <button
-            type="button"
-            role="menuitem"
-            disabled={activeMenuProjectIndex <= 0}
-            aria-disabled={activeMenuProjectIndex <= 0}
-            onClick={() => {
-              onMoveProject(activeMenuProject.id, 'up');
-              setOpenProjectMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[var(--state-ghost-hover)] disabled:pointer-events-none disabled:opacity-45 cursor-pointer"
+            <DropdownMenuItem
+              icon={<ArrowUp className="size-4" />}
+              label="Move up"
+              disabled={activeMenuProjectIndex <= 0}
+              aria-disabled={activeMenuProjectIndex <= 0}
+              onClick={() => {
+                onMoveProject(activeMenuProject.id, 'up');
+                setOpenProjectMenu(null);
+              }}
+            />
+
+            <DropdownMenuItem
+              icon={<ArrowDown className="size-4" />}
+              label="Move down"
+              disabled={activeMenuProjectIndex >= projects.length - 1}
+              aria-disabled={activeMenuProjectIndex >= projects.length - 1}
+              onClick={() => {
+                onMoveProject(activeMenuProject.id, 'down');
+                setOpenProjectMenu(null);
+              }}
+            />
+
+            <DropdownMenuDivider />
+
+            <DropdownMenuItem
+              icon={<Trash2 className="size-4" />}
+              label="Delete"
+              destructive
+              onClick={() => {
+                onDeleteProject(activeMenuProject.id);
+                setOpenProjectMenu(null);
+              }}
+            />
+          </DropdownMenu>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Chat Context Menu */}
+      <AnimatePresence>
+        {openThreadMenu && activeMenuThread && (
+          <DropdownMenu
+            key={`thread-menu-${activeMenuThread.id}`}
+            transformOrigin="top left"
+            aria-label={`Chat menu for ${activeMenuThread.title}`}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{ top: openThreadMenu.top, left: openThreadMenu.left }}
+            className="fixed z-[60] w-56"
           >
-            <ArrowUp className="size-4 stroke-[1.6]" />
-            <span>Move up</span>
-          </button>
+            <DropdownMenuItem
+              icon={<Pencil className="size-4" />}
+              label="Rename"
+              onClick={() => {
+                setRenamingThreadId(activeMenuThread.id);
+                setRenameDraft(activeMenuThread.title);
+                setOpenThreadMenu(null);
+              }}
+            />
 
-          <button
-            type="button"
-            role="menuitem"
-            disabled={activeMenuProjectIndex >= projects.length - 1}
-            aria-disabled={activeMenuProjectIndex >= projects.length - 1}
-            onClick={() => {
-              onMoveProject(activeMenuProject.id, 'down');
-              setOpenProjectMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[var(--state-ghost-hover)] disabled:pointer-events-none disabled:opacity-45 cursor-pointer"
-          >
-            <ArrowDown className="size-4 stroke-[1.6]" />
-            <span>Move down</span>
-          </button>
+            <DropdownMenuItem
+              icon={<Pin className="size-4" />}
+              label={activeMenuThread.pinned ? 'Unpin chat' : 'Pin chat'}
+              onClick={() => {
+                onTogglePinThread(activeMenuThread.id);
+                setOpenThreadMenu(null);
+              }}
+            />
 
-          <div role="separator" className="-mx-1 my-1 h-px bg-[var(--border-darker)]/70" />
+            <DropdownMenuDivider />
 
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onDeleteProject(activeMenuProject.id);
-              setOpenProjectMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[#ef4444]/10 hover:text-[#ef4444] cursor-pointer"
-          >
-            <Trash2 className="size-4 stroke-[1.6]" />
-            <span>Delete</span>
-          </button>
-        </div>
-      )}
-      {/* Floating Chat Context Menu (matches Project menu 1:1) */}
-      {openThreadMenu && activeMenuThread && (
-        <div
-          role="menu"
-          aria-label={`Chat menu for ${activeMenuThread.title}`}
-          onMouseDown={(e) => e.stopPropagation()}
-          style={{ top: openThreadMenu.top, left: openThreadMenu.left }}
-          className="animate-soodoh-fade fixed z-[60] w-52 rounded-xl border border-[var(--border-darker)] bg-[var(--bg-card)] p-1 shadow-2xl"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setRenamingThreadId(activeMenuThread.id);
-              setRenameDraft(activeMenuThread.title);
-              setOpenThreadMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[var(--state-ghost-hover)] cursor-pointer"
-          >
-            <Pencil className="size-4 text-[var(--text-default)] stroke-[1.6]" />
-            <span>Rename</span>
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onTogglePinThread(activeMenuThread.id);
-              setOpenThreadMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[var(--state-ghost-hover)] cursor-pointer"
-          >
-            <Pin className="size-4 text-[var(--text-default)] stroke-[1.6]" />
-            <span>{activeMenuThread.pinned ? 'Unpin chat' : 'Pin chat'}</span>
-          </button>
-
-          <div role="separator" className="-mx-1 my-1 h-px bg-[var(--border-darker)]/70" />
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onDeleteThread(activeMenuThread.id);
-              setOpenThreadMenu(null);
-            }}
-            className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-[var(--text-default)] transition-colors hover:bg-[#ef4444]/10 hover:text-[#ef4444] cursor-pointer"
-          >
-            <Trash2 className="size-4 stroke-[1.6]" />
-            <span>Delete</span>
-          </button>
-        </div>
-      )}
+            <DropdownMenuItem
+              icon={<Trash2 className="size-4" />}
+              label="Delete"
+              destructive
+              onClick={() => {
+                onDeleteThread(activeMenuThread.id);
+                setOpenThreadMenu(null);
+              }}
+            />
+          </DropdownMenu>
+        )}
+      </AnimatePresence>
     </>
   );
-}
+});
