@@ -147,9 +147,9 @@ Key semantic CSS variables:
 
 ## Documentation
 
-- [DESIGN.md](DESIGN.md) — complete visual, token, typography, spacing, and motion specification
-- [docs/api.md](docs/api.md) — component API & usage reference
-- [llms.txt](llms.txt) — concise AI coding agent context and rules
+- [DESIGN.md](https://github.com/yashrajrocxx/soodoh-ui/blob/main/DESIGN.md) — complete visual, token, typography, spacing, and motion specification
+- [docs/api.md](https://github.com/yashrajrocxx/soodoh-ui/blob/main/docs/api.md) — component API & usage reference
+- [llms.txt](https://github.com/yashrajrocxx/soodoh-ui/blob/main/llms.txt) — concise AI coding agent context and rules
 
 ---
 
@@ -167,4 +167,4 @@ npm run package  # Build npm package to dist/ (ESM, CJS, .d.ts, styles.css, toke
 
 ## License
 
-GPL-3.0-only. See [LICENSE](LICENSE).
+GPL-3.0-only. See [LICENSE](https://github.com/yashrajrocxx/soodoh-ui/blob/main/LICENSE).
