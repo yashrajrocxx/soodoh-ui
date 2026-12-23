@@ -1,5 +1,7 @@
 # Soodoh UI
 
+[![NPM Downloads](https://img.shields.io/npm/d18m/soodoh-ui?style=for-the-badge)](https://www.npmjs.com/package/soodoh-ui)
+
 Tactile React UI component library and design system for AI workspaces, streaming agentic reasoning, live voice mode, and mobile-first research interfaces.
 
 - **React 18 / 19 + TypeScript** (`strict: true`)
@@ -147,6 +149,7 @@ Key semantic CSS variables:
 
 ## Documentation
 
+- [npm Package (`soodoh-ui`)](https://www.npmjs.com/package/soodoh-ui) — install and version history
 - [DESIGN.md](https://github.com/yashrajrocxx/soodoh-ui/blob/main/DESIGN.md) — complete visual, token, typography, spacing, and motion specification
 - [docs/api.md](https://github.com/yashrajrocxx/soodoh-ui/blob/main/docs/api.md) — component API & usage reference
 - [llms.txt](https://github.com/yashrajrocxx/soodoh-ui/blob/main/llms.txt) — concise AI coding agent context and rules
