@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yashrajrocxx/soodoh-ui/refs/heads/main/public/soodoh-logo.svg" alt="Soodoh UI logo" width="96" height="96" />
+</p>
+
 # Soodoh UI
 
 [![NPM Downloads](https://img.shields.io/npm/d18m/soodoh-ui?style=for-the-badge)](https://www.npmjs.com/package/soodoh-ui)
