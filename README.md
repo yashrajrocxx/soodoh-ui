@@ -1,12 +1,13 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/yashrajrocxx/soodoh-ui/refs/heads/main/public/soodoh-logo.svg" alt="Soodoh UI logo" width="96" height="96" />
-</p>
-
-# Soodoh UI
-
-[![NPM Downloads](https://img.shields.io/npm/d18m/soodoh-ui?style=for-the-badge)](https://www.npmjs.com/package/soodoh-ui)
-
-Tactile React UI component library and design system for AI workspaces, streaming agentic reasoning, live voice mode, and mobile-first research interfaces.
+<div align="center">
+  <img src="https://raw.githubusercontent.com/yashrajrocxx/soodoh-ui/refs/heads/main/public/soodoh-logo.svg" alt="Soodoh UI logo" width="84" height="84" />
+  <h1>Soodoh UI</h1>
+  <p>Tactile React UI component library and design system for AI workspaces, streaming agentic reasoning, live voice mode, and mobile-first research interfaces.</p>
+  <p>
+    <a href="https://www.npmjs.com/package/soodoh-ui">
+      <img src="https://img.shields.io/npm/d18m/soodoh-ui?style=for-the-badge" alt="NPM Downloads" />
+    </a>
+  </p>
+</div>
 
 - **React 18 / 19 + TypeScript** (`strict: true`)
 - **Semantic Light & Dark themes** powered by CSS custom properties
